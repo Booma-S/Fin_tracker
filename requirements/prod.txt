@@ -1,7 +1,7 @@
 -r base.txt
 
 # Error tracking
-sentry-sdk[django]>=2.0
+sentry-sdk[django]>=2.75.0
 
 # Media storage (Phase 3 — uncomment when needed)
 # django-storages[s3]>=1.14
