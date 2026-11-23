@@ -11,4 +11,4 @@ ruff>=0.8
 pip-audit>=2.7
 
 # Dev utilities
-django-debug-toolbar>=4.4
+django-debug-toolbar>=8.0.0
