@@ -8,7 +8,7 @@ pytest-cov>=6.0
 # Code quality
 black>=24.0
 ruff>=0.8
-pip-audit>=2.7
+pip-audit>=2.10.1
 
 # Dev utilities
 django-debug-toolbar>=4.4
