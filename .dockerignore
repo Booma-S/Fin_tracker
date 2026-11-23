@@ -1,0 +1,15 @@
+venv/
+.venv/
+.git/
+.env
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+db.sqlite3
+staticfiles/
+mediafiles/
+.pytest_cache/
+.coverage
+htmlcov/
+node_modules/

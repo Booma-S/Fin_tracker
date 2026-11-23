@@ -1,0 +1,8 @@
+-r base.txt
+
+# Error tracking
+sentry-sdk[django]>=2.0
+
+# Media storage (Phase 3 — uncomment when needed)
+# django-storages[s3]>=1.14
+# boto3>=1.34
