@@ -1,0 +1,14 @@
+-r base.txt
+
+# Testing
+pytest>=8.3
+pytest-django>=4.9
+pytest-cov>=6.0
+
+# Code quality
+black>=24.0
+ruff>=0.8
+pip-audit>=2.7
+
+# Dev utilities
+django-debug-toolbar>=4.4
