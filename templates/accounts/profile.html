@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Your profile · FinTrack{% endblock %}
+{% block content %}
+  <h1>Your profile</h1>
+  <p>Email: {{ request.user.email }}</p>
+  <form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit">Save profile</button>
+  </form>
+{% endblock %}
