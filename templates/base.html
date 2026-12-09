@@ -8,8 +8,9 @@
   <body>
     <header>
       <nav aria-label="Main navigation">
-        <a href="{% url 'expenses:list' %}">FinTrack</a>
+        <a href="{% url 'dashboard:home' %}">FinTrack</a>
         {% if user.is_authenticated %}
+          <a href="{% url 'dashboard:home' %}">Dashboard</a>
           <a href="{% url 'expenses:list' %}">Expenses</a>
           <a href="{% url 'expenses:add' %}">+ Add expense</a>
           <a href="{% url 'accounts:profile' %}">Profile</a>

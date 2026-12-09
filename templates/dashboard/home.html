@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+{% block title %}Dashboard · FinTrack{% endblock %}
+{% block content %}
+  <h1>Hi {{ request.user.first_name|default:"there" }}</h1>
+
+  <section aria-label="Spending summary">
+    <article>
+      <h2>This month</h2>
+      <p>{{ request.user.currency }} {{ month_total }}</p>
+      {% if change is not None %}
+        <p>{% if change > 0 %}+{% endif %}{{ change }}% vs last month</p>
+      {% endif %}
+    </article>
+
+    <article>
+      <h2>Today</h2>
+      <p>{{ request.user.currency }} {{ today_total }}</p>
+    </article>
+
+    <article>
+      <h2>Last month</h2>
+      <p>{{ request.user.currency }} {{ last_total }}</p>
+    </article>
+
+    <article>
+      <h2>Top category</h2>
+      <p>{{ top_category|default:"-" }}</p>
+    </article>
+  </section>
+
+  {% if recent %}
+    <section aria-label="Spending charts">
+      <div>
+        <h2>By category (this month)</h2>
+        {% if chart_data.category.values %}
+          <canvas id="catChart"></canvas>
+        {% else %}
+          <p>No expenses recorded this month yet.</p>
+        {% endif %}
+      </div>
+
+      <div>
+        <h2>Last 6 months</h2>
+        <canvas id="monthChart"></canvas>
+      </div>
+
+      <div>
+        <h2>Daily spending this month</h2>
+        {% if chart_data.daily.values %}
+          <canvas id="dayChart" height="80"></canvas>
+        {% else %}
+          <p>No daily data for this month yet.</p>
+        {% endif %}
+      </div>
+    </section>
+
+    <section aria-label="Recent transactions">
+      <h2>Recent transactions</h2>
+      <p><a href="{% url 'expenses:list' %}">View all expenses</a></p>
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Date</th>
+            <th scope="col">Description</th>
+            <th scope="col">Category</th>
+            <th scope="col">Amount</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for expense in recent %}
+            <tr>
+              <td>{{ expense.date|date:"d M" }}</td>
+              <td>{{ expense.description }}</td>
+              <td>
+                {% if expense.category %}
+                  {{ expense.category.icon }} {{ expense.category.name }}
+                {% else %}
+                  -
+                {% endif %}
+              </td>
+              <td>{{ request.user.currency }} {{ expense.amount }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </section>
+
+    {{ chart_data|json_script:"chart-data" }}
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+    <script>
+      const d = JSON.parse(document.getElementById("chart-data").textContent);
+
+      const catCanvas = document.getElementById("catChart");
+      if (catCanvas && d.category.values.length > 0) {
+        new Chart(catCanvas, {
+          type: "doughnut",
+          data: {
+            labels: d.category.labels,
+            datasets: [{ data: d.category.values, backgroundColor: d.category.colors }],
+          },
+          options: { plugins: { legend: { position: "bottom" } } },
+        });
+      }
+
+      const monthCanvas = document.getElementById("monthChart");
+      if (monthCanvas) {
+        new Chart(monthCanvas, {
+          type: "bar",
+          data: {
+            labels: d.monthly.labels,
+            datasets: [{ label: "Spent", data: d.monthly.values, backgroundColor: "#6366f1" }],
+          },
+          options: { plugins: { legend: { display: false } } },
+        });
+      }
+
+      const dayCanvas = document.getElementById("dayChart");
+      if (dayCanvas && d.daily.values.length > 0) {
+        new Chart(dayCanvas, {
+          type: "line",
+          data: {
+            labels: d.daily.labels,
+            datasets: [{ label: "Spent", data: d.daily.values, borderColor: "#6366f1", tension: 0.3 }],
+          },
+          options: { plugins: { legend: { display: false } } },
+        });
+      }
+    </script>
+  {% else %}
+    <section aria-label="Empty dashboard">
+      <h2>No expenses yet</h2>
+      <p>Add your first expense to see charts and trends here.</p>
+      <p><a href="{% url 'expenses:add' %}">+ Add expense</a></p>
+    </section>
+  {% endif %}
+{% endblock %}

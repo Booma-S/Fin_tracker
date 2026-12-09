@@ -48,13 +48,13 @@ class AuthenticationFlowTests(TestCase):
         self.assertContains(response, "already exists")
         self.assertEqual(User.objects.count(), 1)
 
-    def test_email_login_redirects_to_profile(self):
+    def test_email_login_redirects_to_dashboard(self):
         response = self.client.post(
             reverse("login"),
             {"username": self.user.email, "password": self.password},
         )
 
-        self.assertRedirects(response, reverse("accounts:profile"))
+        self.assertRedirects(response, reverse("dashboard:home"))
         self.assertEqual(int(self.client.session["_auth_user_id"]), self.user.pk)
 
     def test_profile_requires_authentication(self):
