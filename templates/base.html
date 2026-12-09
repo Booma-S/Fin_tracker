@@ -23,28 +23,40 @@
           </a>
 
           {% if user.is_authenticated %}
-            <div class="hidden items-center gap-2 sm:flex">
+            <div class="hidden items-center gap-1.5 sm:flex">
               <a
                 href="{% url 'dashboard:home' %}"
-                class="rounded-lg px-3 py-2 text-sm font-medium transition {% if request.resolver_match.namespace == 'dashboard' %}bg-indigo-50 text-indigo-700{% else %}text-slate-600 hover:bg-slate-100 hover:text-slate-900{% endif %}"
+                class="rounded-lg px-2.5 py-2 text-sm font-medium transition {% if request.resolver_match.namespace == 'dashboard' %}bg-indigo-50 text-indigo-700{% else %}text-slate-600 hover:bg-slate-100 hover:text-slate-900{% endif %}"
               >Dashboard</a>
               <a
                 href="{% url 'expenses:list' %}"
-                class="rounded-lg px-3 py-2 text-sm font-medium transition {% if request.resolver_match.namespace == 'expenses' and request.resolver_match.url_name != 'add' %}bg-indigo-50 text-indigo-700{% else %}text-slate-600 hover:bg-slate-100 hover:text-slate-900{% endif %}"
+                class="rounded-lg px-2.5 py-2 text-sm font-medium transition {% if request.resolver_match.namespace == 'expenses' and request.resolver_match.url_name != 'add' %}bg-indigo-50 text-indigo-700{% else %}text-slate-600 hover:bg-slate-100 hover:text-slate-900{% endif %}"
               >Expenses</a>
               <a
+                href="{% url 'income:list' %}"
+                class="rounded-lg px-2.5 py-2 text-sm font-medium transition {% if request.resolver_match.namespace == 'income' %}bg-indigo-50 text-indigo-700{% else %}text-slate-600 hover:bg-slate-100 hover:text-slate-900{% endif %}"
+              >Income</a>
+              <a
+                href="{% url 'budgets:list' %}"
+                class="rounded-lg px-2.5 py-2 text-sm font-medium transition {% if request.resolver_match.namespace == 'budgets' %}bg-indigo-50 text-indigo-700{% else %}text-slate-600 hover:bg-slate-100 hover:text-slate-900{% endif %}"
+              >Budgets</a>
+              <a
+                href="{% url 'categories:list' %}"
+                class="rounded-lg px-2.5 py-2 text-sm font-medium transition {% if request.resolver_match.namespace == 'categories' %}bg-indigo-50 text-indigo-700{% else %}text-slate-600 hover:bg-slate-100 hover:text-slate-900{% endif %}"
+              >Categories</a>
+              <a
                 href="{% url 'accounts:profile' %}"
-                class="rounded-lg px-3 py-2 text-sm font-medium transition {% if request.resolver_match.namespace == 'accounts' %}bg-indigo-50 text-indigo-700{% else %}text-slate-600 hover:bg-slate-100 hover:text-slate-900{% endif %}"
+                class="rounded-lg px-2.5 py-2 text-sm font-medium transition {% if request.resolver_match.namespace == 'accounts' %}bg-indigo-50 text-indigo-700{% else %}text-slate-600 hover:bg-slate-100 hover:text-slate-900{% endif %}"
               >Profile</a>
               <a
                 href="{% url 'expenses:add' %}"
-                class="ml-1 rounded-lg bg-indigo-600 px-3.5 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-indigo-700"
-              >+ Add expense</a>
+                class="ml-1 rounded-lg bg-indigo-600 px-3 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-indigo-700"
+              >+ Expense</a>
               <form method="post" action="{% url 'logout' %}" class="ml-1 inline">
                 {% csrf_token %}
                 <button
                   type="submit"
-                  class="rounded-lg px-3 py-2 text-sm font-medium text-slate-600 transition hover:bg-red-50 hover:text-red-700"
+                  class="rounded-lg px-2.5 py-2 text-sm font-medium text-slate-600 transition hover:bg-red-50 hover:text-red-700"
                 >Log out</button>
               </form>
             </div>
@@ -92,6 +104,18 @@
                 href="{% url 'expenses:list' %}"
                 class="rounded-lg px-3 py-2 text-sm font-medium {% if request.resolver_match.namespace == 'expenses' %}bg-indigo-50 text-indigo-700{% else %}text-slate-700 hover:bg-slate-100{% endif %}"
               >Expenses</a>
+              <a
+                href="{% url 'income:list' %}"
+                class="rounded-lg px-3 py-2 text-sm font-medium {% if request.resolver_match.namespace == 'income' %}bg-indigo-50 text-indigo-700{% else %}text-slate-700 hover:bg-slate-100{% endif %}"
+              >Income</a>
+              <a
+                href="{% url 'budgets:list' %}"
+                class="rounded-lg px-3 py-2 text-sm font-medium {% if request.resolver_match.namespace == 'budgets' %}bg-indigo-50 text-indigo-700{% else %}text-slate-700 hover:bg-slate-100{% endif %}"
+              >Budgets</a>
+              <a
+                href="{% url 'categories:list' %}"
+                class="rounded-lg px-3 py-2 text-sm font-medium {% if request.resolver_match.namespace == 'categories' %}bg-indigo-50 text-indigo-700{% else %}text-slate-700 hover:bg-slate-100{% endif %}"
+              >Categories</a>
               <a
                 href="{% url 'accounts:profile' %}"
                 class="rounded-lg px-3 py-2 text-sm font-medium {% if request.resolver_match.namespace == 'accounts' %}bg-indigo-50 text-indigo-700{% else %}text-slate-700 hover:bg-slate-100{% endif %}"

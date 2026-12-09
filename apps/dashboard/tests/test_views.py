@@ -7,9 +7,11 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
+from apps.budgets.models import Budget
 from apps.categories.models import Category
 from apps.dashboard.views import month_start
 from apps.expenses.models import Expense
+from apps.income.models import Income
 
 User = get_user_model()
 
@@ -134,3 +136,87 @@ class DashboardViewTests(TestCase):
         self.assertIn("Page not found", render_to_string("404.html"))
         self.assertIn("Access denied", render_to_string("403.html"))
         self.assertIn("Something went wrong", render_to_string("500.html"))
+
+    def test_dashboard_income_budgets_insights_and_payment_breakdown(self):
+        today = timezone.localdate()
+        last_month_date = month_start(today, 1)
+        salary_cat = Category.objects.get(
+            user__isnull=True, name="Salary", kind=Category.Kind.INCOME
+        )
+
+        # User income and expenses
+        Income.objects.create(
+            user=self.user,
+            category=salary_cat,
+            amount=Decimal("1000.00"),
+            description="Salary",
+            date=today,
+        )
+        Income.objects.create(
+            user=self.other_user,
+            category=salary_cat,
+            amount=Decimal("50000.00"),
+            description="Other user salary",
+            date=today,
+        )
+
+        Expense.objects.create(
+            user=self.user,
+            category=self.food,
+            amount=Decimal("300.00"),
+            description="Groceries",
+            date=today,
+            payment_method=Expense.PaymentMethod.UPI,
+        )
+        Expense.objects.create(
+            user=self.user,
+            category=self.transport,
+            amount=Decimal("100.00"),
+            description="Cab",
+            date=today,
+            payment_method=Expense.PaymentMethod.CARD,
+        )
+        Expense.objects.create(
+            user=self.user,
+            category=self.food,
+            amount=Decimal("100.00"),
+            description="Last month meal",
+            date=last_month_date,
+            payment_method=Expense.PaymentMethod.UPI,
+        )
+
+        Budget.objects.create(
+            user=self.user,
+            category=self.food,
+            amount=Decimal("250.00"),
+            year=today.year,
+            month=today.month,
+            alert_threshold=80,
+        )
+
+        self.client.force_login(self.user)
+        response = self.client.get(reverse("dashboard:home"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["month_income"], Decimal("1000.00"))
+        self.assertEqual(response.context["net_balance"], Decimal("600.00"))
+        self.assertEqual(response.context["savings_rate"], 60.0)
+
+        # Budgets & alert triggered for Food & Dining (300 / 250 = 120%)
+        self.assertEqual(len(response.context["budget_items"]), 1)
+        self.assertEqual(len(response.context["budget_alerts"]), 1)
+        self.assertEqual(response.context["budget_alerts"][0].status, "exceeded")
+        self.assertContains(response, "Budget alert")
+
+        # Payment method breakdown
+        methods = {m["code"]: m for m in response.context["payment_breakdown"]}
+        self.assertEqual(methods[Expense.PaymentMethod.UPI]["total"], Decimal("300.00"))
+        self.assertEqual(methods[Expense.PaymentMethod.UPI]["percent"], 75.0)
+        self.assertEqual(methods[Expense.PaymentMethod.CARD]["total"], Decimal("100.00"))
+        self.assertEqual(methods[Expense.PaymentMethod.CARD]["percent"], 25.0)
+
+        # Month-over-month insights (Food & Dining went from 100 -> 300 = +200, +200%)
+        insights = {i["name"]: i for i in response.context["category_insights"]}
+        self.assertEqual(insights["Food & Dining"]["delta"], Decimal("200.00"))
+        self.assertEqual(insights["Food & Dining"]["pct_change"], 200.0)
+        self.assertEqual(insights["Food & Dining"]["direction"], "up")

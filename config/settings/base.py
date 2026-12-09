@@ -35,6 +35,8 @@ INSTALLED_APPS = [
     "apps.accounts",
     "apps.categories",
     "apps.expenses",
+    "apps.income",
+    "apps.budgets",
     "apps.dashboard",
 ]
 

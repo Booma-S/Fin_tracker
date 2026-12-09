@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+{% block title %}Income · FinTrack{% endblock %}
+{% block content %}
+  <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <h1 class="text-2xl font-bold text-slate-900">Income</h1>
+      <p class="mt-0.5 text-sm text-slate-600">
+        {{ paginator.count }} entr{{ paginator.count|pluralize:"y,ies" }} &middot; Total:
+        <span class="font-semibold tabular-nums text-emerald-700">{{ request.user.currency }} {{ total }}</span>
+      </p>
+    </div>
+    <div class="flex flex-wrap gap-2">
+      <a
+        href="{% url 'income:export' %}{% if querystring %}?{{ querystring }}{% endif %}"
+        class="rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50"
+      >Export CSV</a>
+      <a
+        href="{% url 'income:add' %}"
+        class="rounded-lg bg-emerald-600 px-3.5 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-emerald-700"
+      >+ Add income</a>
+    </div>
+  </div>
+
+  <form
+    method="get"
+    aria-label="Filter income"
+    class="mb-6 grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-6"
+  >
+    <div class="lg:col-span-2">
+      <label for="{{ filter_form.q.id_for_label }}">{{ filter_form.q.label }}</label>
+      {{ filter_form.q }}
+    </div>
+    <div>
+      <label for="{{ filter_form.category.id_for_label }}">{{ filter_form.category.label }}</label>
+      {{ filter_form.category }}
+    </div>
+    <div>
+      <label for="{{ filter_form.payment_method.id_for_label }}">{{ filter_form.payment_method.label }}</label>
+      {{ filter_form.payment_method }}
+    </div>
+    <div>
+      <label for="{{ filter_form.date_from.id_for_label }}">From</label>
+      {{ filter_form.date_from }}
+    </div>
+    <div>
+      <label for="{{ filter_form.date_to.id_for_label }}">To</label>
+      {{ filter_form.date_to }}
+    </div>
+    <div class="flex flex-wrap gap-2 pt-1 sm:col-span-2 lg:col-span-6">
+      <button
+        type="submit"
+        class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-indigo-700"
+      >Apply filters</button>
+      <a
+        href="{% url 'income:list' %}"
+        class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+      >Clear</a>
+    </div>
+  </form>
+
+  <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+    <div class="overflow-x-auto">
+      <table class="w-full text-left text-sm">
+        <thead class="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-500">
+          <tr>
+            <th scope="col" class="px-4 py-3.5">Date</th>
+            <th scope="col" class="px-4 py-3.5">Description</th>
+            <th scope="col" class="px-4 py-3.5">Category</th>
+            <th scope="col" class="px-4 py-3.5">Method</th>
+            <th scope="col" class="px-4 py-3.5 text-right">Amount</th>
+            <th scope="col" class="px-4 py-3.5 text-right">Actions</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          {% for entry in incomes %}
+            <tr class="hover:bg-slate-50/80">
+              <td class="whitespace-nowrap px-4 py-3.5 text-slate-600">{{ entry.date|date:"d M Y" }}</td>
+              <td class="px-4 py-3.5 font-medium text-slate-900">{{ entry.description }}</td>
+              <td class="whitespace-nowrap px-4 py-3.5 text-slate-600">
+                {% if entry.category %}
+                  <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-800">
+                    {{ entry.category.icon }} {{ entry.category.name }}
+                  </span>
+                {% else %}
+                  <span class="text-slate-400">-</span>
+                {% endif %}
+              </td>
+              <td class="whitespace-nowrap px-4 py-3.5 text-slate-600">{{ entry.get_payment_method_display }}</td>
+              <td class="whitespace-nowrap px-4 py-3.5 text-right font-semibold tabular-nums text-emerald-700">
+                +{{ request.user.currency }} {{ entry.amount }}
+              </td>
+              <td class="whitespace-nowrap px-4 py-3.5 text-right text-sm">
+                <a href="{% url 'income:edit' entry.pk %}" class="font-medium text-indigo-600 hover:text-indigo-700">Edit</a>
+                <a href="{% url 'income:delete' entry.pk %}" class="ml-3 font-medium text-red-600 hover:text-red-700">Delete</a>
+              </td>
+            </tr>
+          {% empty %}
+            <tr>
+              <td colspan="6" class="px-4 py-12 text-center">
+                <p class="font-medium text-slate-900">No income recorded yet</p>
+                <p class="mt-1 text-sm text-slate-500">
+                  Add your salary, freelance earnings, or other income to track your net balance.
+                </p>
+                <a
+                  href="{% url 'income:add' %}"
+                  class="mt-4 inline-block rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-emerald-700"
+                >+ Add income</a>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  {% if is_paginated %}
+    <nav aria-label="Pagination" class="mt-5 flex items-center justify-between text-sm">
+      {% if page_obj.has_previous %}
+        <a
+          href="?{% if querystring %}{{ querystring }}&{% endif %}page={{ page_obj.previous_page_number }}"
+          class="rounded-lg border border-slate-300 bg-white px-3.5 py-2 font-medium text-slate-700 hover:bg-slate-50"
+        >&larr; Previous</a>
+      {% else %}
+        <span></span>
+      {% endif %}
+      <span class="text-slate-600">Page {{ page_obj.number }} of {{ paginator.num_pages }}</span>
+      {% if page_obj.has_next %}
+        <a
+          href="?{% if querystring %}{{ querystring }}&{% endif %}page={{ page_obj.next_page_number }}"
+          class="rounded-lg border border-slate-300 bg-white px-3.5 py-2 font-medium text-slate-700 hover:bg-slate-50"
+        >Next &rarr;</a>
+      {% else %}
+        <span></span>
+      {% endif %}
+    </nav>
+  {% endif %}
+{% endblock %}

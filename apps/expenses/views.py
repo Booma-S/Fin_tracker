@@ -10,6 +10,7 @@ from django.views.generic import CreateView, DeleteView, ListView, UpdateView
 
 from .forms import ExpenseFilterForm, ExpenseForm
 from .models import Expense
+from .utils import safe_csv_cell
 
 
 class OwnedExpenseMixin(LoginRequiredMixin):
@@ -71,12 +72,6 @@ class ExpenseDeleteView(OwnedExpenseMixin, DeleteView):
         return super().form_valid(form)
 
 
-def _safe_cell(value):
-    """Stop spreadsheet formula injection when users open the CSV in Excel."""
-    text = str(value)
-    return "'" + text if text[:1] in ("=", "+", "-", "@", "\t", "\r") else text
-
-
 @login_required
 def export_csv(request):
     form = ExpenseFilterForm(request.GET, user=request.user)
@@ -89,11 +84,11 @@ def export_csv(request):
         writer.writerow(
             [
                 expense.date.isoformat(),
-                _safe_cell(expense.description),
-                _safe_cell(expense.category.name) if expense.category else "",
+                safe_csv_cell(expense.description),
+                safe_csv_cell(expense.category.name) if expense.category else "",
                 expense.amount,
                 expense.get_payment_method_display(),
-                _safe_cell(expense.notes),
+                safe_csv_cell(expense.notes),
             ]
         )
     return response

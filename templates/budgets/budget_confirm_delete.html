@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Delete budget · FinTrack{% endblock %}
+{% block content %}
+  <div class="mx-auto max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+    <h1 class="text-xl font-bold text-slate-900">Delete this budget?</h1>
+    <p class="mt-2 rounded-lg bg-slate-50 px-4 py-3 text-sm text-slate-700">
+      <span class="font-medium text-slate-900">{{ object.label }}</span>
+      &middot; {{ request.user.currency }} {{ object.amount }} ({{ object.month }}/{{ object.year }})
+    </p>
+    <p class="mt-2 text-xs text-slate-500">Your recorded expenses will not be affected.</p>
+
+    <form method="post" class="mt-6 flex flex-wrap gap-3">
+      {% csrf_token %}
+      <button
+        type="submit"
+        class="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-red-700"
+      >Delete</button>
+      <a
+        href="{% url 'budgets:list' %}"
+        class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+      >Cancel</a>
+    </form>
+  </div>
+{% endblock %}

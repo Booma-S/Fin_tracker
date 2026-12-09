@@ -18,8 +18,8 @@ class ExpenseForm(forms.ModelForm):
 
     def __init__(self, *args, user, **kwargs):
         super().__init__(*args, **kwargs)
-        # Users can only pick system categories or their own.
-        self.fields["category"].queryset = Category.objects.available_to(user)
+        # Users can only pick system or custom expense categories.
+        self.fields["category"].queryset = Category.objects.available_to(user).expenses()
         self.fields["category"].empty_label = "Uncategorized"
 
     def clean_date(self):
@@ -47,7 +47,7 @@ class ExpenseFilterForm(forms.Form):
 
     def __init__(self, *args, user, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["category"].queryset = Category.objects.available_to(user)
+        self.fields["category"].queryset = Category.objects.available_to(user).expenses()
         self.fields["category"].empty_label = "All categories"
 
     def filter(self, qs):
