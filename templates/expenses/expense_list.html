@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Expenses · FinTrack{% endblock %}
+{% block content %}
+  <div>
+    <h1>Expenses</h1>
+    <p>
+      <a href="{% url 'expenses:export' %}{% if querystring %}?{{ querystring }}{% endif %}">Export CSV</a>
+      |
+      <a href="{% url 'expenses:add' %}">+ Add expense</a>
+    </p>
+  </div>
+
+  <form method="get" aria-label="Filter expenses">
+    {{ filter_form.as_p }}
+    <button type="submit">Apply filters</button>
+    <a href="{% url 'expenses:list' %}">Clear</a>
+  </form>
+
+  <p>{{ paginator.count }} expense{{ paginator.count|pluralize }} · Total: {{ request.user.currency }} {{ total }}</p>
+
+  <table>
+    <thead>
+      <tr>
+        <th scope="col">Date</th>
+        <th scope="col">Description</th>
+        <th scope="col">Category</th>
+        <th scope="col">Method</th>
+        <th scope="col">Amount</th>
+        <th scope="col">Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for expense in expenses %}
+        <tr>
+          <td>{{ expense.date|date:"d M Y" }}</td>
+          <td>{{ expense.description }}</td>
+          <td>
+            {% if expense.category %}
+              {{ expense.category.icon }} {{ expense.category.name }}
+            {% else %}
+              -
+            {% endif %}
+          </td>
+          <td>{{ expense.get_payment_method_display }}</td>
+          <td>{{ request.user.currency }} {{ expense.amount }}</td>
+          <td>
+            <a href="{% url 'expenses:edit' expense.pk %}">Edit</a>
+            |
+            <a href="{% url 'expenses:delete' expense.pk %}">Delete</a>
+          </td>
+        </tr>
+      {% empty %}
+        <tr>
+          <td colspan="6">
+            No expenses found. <a href="{% url 'expenses:add' %}">Add your first expense</a>.
+          </td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  {% if is_paginated %}
+    <nav aria-label="Pagination">
+      {% if page_obj.has_previous %}
+        <a href="?{% if querystring %}{{ querystring }}&{% endif %}page={{ page_obj.previous_page_number }}">&larr; Previous</a>
+      {% endif %}
+      <span>Page {{ page_obj.number }} of {{ paginator.num_pages }}</span>
+      {% if page_obj.has_next %}
+        <a href="?{% if querystring %}{{ querystring }}&{% endif %}page={{ page_obj.next_page_number }}">Next &rarr;</a>
+      {% endif %}
+    </nav>
+  {% endif %}
+{% endblock %}

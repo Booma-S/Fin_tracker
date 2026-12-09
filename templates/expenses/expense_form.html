@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}{% if object %}Edit{% else %}Add{% endif %} expense · FinTrack{% endblock %}
+{% block content %}
+  <h1>{% if object %}Edit expense{% else %}Add expense{% endif %}</h1>
+  <form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit">Save</button>
+    <a href="{% url 'expenses:list' %}">Cancel</a>
+  </form>
+{% endblock %}

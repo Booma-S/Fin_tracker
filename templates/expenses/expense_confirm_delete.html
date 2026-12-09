@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Delete expense · FinTrack{% endblock %}
+{% block content %}
+  <h1>Delete this expense?</h1>
+  <p>{{ object.description }} · {{ request.user.currency }} {{ object.amount }} on {{ object.date|date:"d M Y" }}</p>
+  <form method="post">
+    {% csrf_token %}
+    <button type="submit">Delete</button>
+    <a href="{% url 'expenses:list' %}">Cancel</a>
+  </form>
+{% endblock %}
