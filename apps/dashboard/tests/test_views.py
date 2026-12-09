@@ -2,6 +2,7 @@ from datetime import date
 from decimal import Decimal
 
 from django.contrib.auth import get_user_model
+from django.template.loader import render_to_string
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
@@ -121,3 +122,15 @@ class DashboardViewTests(TestCase):
         response = self.client.get(reverse("dashboard:home"))
 
         self.assertEqual(len(response.context["recent"]), 8)
+
+    def test_uses_compiled_tailwind_css_instead_of_cdn(self):
+        self.client.force_login(self.user)
+        response = self.client.get(reverse("dashboard:home"))
+
+        self.assertContains(response, "css/output.css")
+        self.assertNotContains(response, "cdn.tailwindcss.com")
+
+    def test_error_templates_render_cleanly(self):
+        self.assertIn("Page not found", render_to_string("404.html"))
+        self.assertIn("Access denied", render_to_string("403.html"))
+        self.assertIn("Something went wrong", render_to_string("500.html"))

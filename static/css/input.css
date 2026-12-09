@@ -1,0 +1,32 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="submit"]),
+  select,
+  textarea {
+    @apply w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm transition placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20;
+  }
+
+  label {
+    @apply mb-1 block text-sm font-medium text-slate-700;
+  }
+
+  .form-stack > p,
+  .form-stack > div {
+    @apply mb-4;
+  }
+
+  .errorlist {
+    @apply mb-1.5 list-none rounded-md bg-red-50 px-3 py-1.5 text-xs font-medium text-red-700;
+  }
+
+  .helptext {
+    @apply mt-1 block text-xs text-slate-500;
+  }
+
+  .helptext ul {
+    @apply mt-1 list-disc pl-4 space-y-0.5;
+  }
+}

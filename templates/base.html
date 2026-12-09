@@ -1,36 +1,153 @@
+{% load static %}
 <!doctype html>
-<html lang="en">
+<html lang="en" class="h-full">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="FinTrack — Simple, secure personal expense tracking and analytics.">
+    <meta name="theme-color" content="#4f46e5">
     <title>{% block title %}FinTrack{% endblock %}</title>
+    <link rel="icon" type="image/svg+xml" href="{% static 'images/favicon.svg' %}">
+    <link rel="stylesheet" href="{% static 'css/output.css' %}">
   </head>
-  <body>
-    <header>
-      <nav aria-label="Main navigation">
-        <a href="{% url 'dashboard:home' %}">FinTrack</a>
+  <body class="flex min-h-full flex-col bg-slate-50 text-slate-800 antialiased">
+    <header class="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
+      <nav aria-label="Main navigation" class="mx-auto max-w-6xl px-4 sm:px-6">
+        <div class="flex h-16 items-center justify-between gap-4">
+          <a
+            href="{% url 'dashboard:home' %}"
+            class="flex items-center gap-2 text-lg font-bold tracking-tight text-slate-900"
+          >
+            <img src="{% static 'images/favicon.svg' %}" alt="" class="h-7 w-7 rounded-md">
+            <span>FinTrack</span>
+          </a>
+
+          {% if user.is_authenticated %}
+            <div class="hidden items-center gap-2 sm:flex">
+              <a
+                href="{% url 'dashboard:home' %}"
+                class="rounded-lg px-3 py-2 text-sm font-medium transition {% if request.resolver_match.namespace == 'dashboard' %}bg-indigo-50 text-indigo-700{% else %}text-slate-600 hover:bg-slate-100 hover:text-slate-900{% endif %}"
+              >Dashboard</a>
+              <a
+                href="{% url 'expenses:list' %}"
+                class="rounded-lg px-3 py-2 text-sm font-medium transition {% if request.resolver_match.namespace == 'expenses' and request.resolver_match.url_name != 'add' %}bg-indigo-50 text-indigo-700{% else %}text-slate-600 hover:bg-slate-100 hover:text-slate-900{% endif %}"
+              >Expenses</a>
+              <a
+                href="{% url 'accounts:profile' %}"
+                class="rounded-lg px-3 py-2 text-sm font-medium transition {% if request.resolver_match.namespace == 'accounts' %}bg-indigo-50 text-indigo-700{% else %}text-slate-600 hover:bg-slate-100 hover:text-slate-900{% endif %}"
+              >Profile</a>
+              <a
+                href="{% url 'expenses:add' %}"
+                class="ml-1 rounded-lg bg-indigo-600 px-3.5 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-indigo-700"
+              >+ Add expense</a>
+              <form method="post" action="{% url 'logout' %}" class="ml-1 inline">
+                {% csrf_token %}
+                <button
+                  type="submit"
+                  class="rounded-lg px-3 py-2 text-sm font-medium text-slate-600 transition hover:bg-red-50 hover:text-red-700"
+                >Log out</button>
+              </form>
+            </div>
+
+            <div class="flex items-center gap-2 sm:hidden">
+              <a
+                href="{% url 'expenses:add' %}"
+                class="rounded-lg bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white shadow-sm hover:bg-indigo-700"
+              >+ Add</a>
+              <button
+                type="button"
+                id="mobile-menu-btn"
+                aria-expanded="false"
+                aria-controls="mobile-menu"
+                aria-label="Toggle navigation menu"
+                class="inline-flex items-center justify-center rounded-lg border border-slate-200 p-2 text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+              >
+                <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
+                </svg>
+              </button>
+            </div>
+          {% else %}
+            <div class="flex items-center gap-2">
+              <a
+                href="{% url 'login' %}"
+                class="rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+              >Log in</a>
+              <a
+                href="{% url 'accounts:signup' %}"
+                class="rounded-lg bg-indigo-600 px-3.5 py-2 text-sm font-medium text-white shadow-sm hover:bg-indigo-700"
+              >Sign up</a>
+            </div>
+          {% endif %}
+        </div>
+
         {% if user.is_authenticated %}
-          <a href="{% url 'dashboard:home' %}">Dashboard</a>
-          <a href="{% url 'expenses:list' %}">Expenses</a>
-          <a href="{% url 'expenses:add' %}">+ Add expense</a>
-          <a href="{% url 'accounts:profile' %}">Profile</a>
-          <form method="post" action="{% url 'logout' %}" style="display: inline">
-            {% csrf_token %}
-            <button type="submit">Log out</button>
-          </form>
-        {% else %}
-          <a href="{% url 'login' %}">Log in</a>
-          <a href="{% url 'accounts:signup' %}">Sign up</a>
+          <div id="mobile-menu" class="hidden border-t border-slate-200 py-3 sm:hidden">
+            <div class="flex flex-col space-y-1">
+              <a
+                href="{% url 'dashboard:home' %}"
+                class="rounded-lg px-3 py-2 text-sm font-medium {% if request.resolver_match.namespace == 'dashboard' %}bg-indigo-50 text-indigo-700{% else %}text-slate-700 hover:bg-slate-100{% endif %}"
+              >Dashboard</a>
+              <a
+                href="{% url 'expenses:list' %}"
+                class="rounded-lg px-3 py-2 text-sm font-medium {% if request.resolver_match.namespace == 'expenses' %}bg-indigo-50 text-indigo-700{% else %}text-slate-700 hover:bg-slate-100{% endif %}"
+              >Expenses</a>
+              <a
+                href="{% url 'accounts:profile' %}"
+                class="rounded-lg px-3 py-2 text-sm font-medium {% if request.resolver_match.namespace == 'accounts' %}bg-indigo-50 text-indigo-700{% else %}text-slate-700 hover:bg-slate-100{% endif %}"
+              >Profile</a>
+              <form method="post" action="{% url 'logout' %}" class="pt-1">
+                {% csrf_token %}
+                <button
+                  type="submit"
+                  class="w-full rounded-lg px-3 py-2 text-left text-sm font-medium text-red-600 hover:bg-red-50"
+                >Log out</button>
+              </form>
+            </div>
+          </div>
         {% endif %}
       </nav>
     </header>
-    <main>
+
+    <main class="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
       {% if messages %}
-        <ul aria-live="polite">
-          {% for message in messages %}<li>{{ message }}</li>{% endfor %}
-        </ul>
+        <div aria-live="polite" class="mb-6 space-y-2">
+          {% for message in messages %}
+            <div
+              class="flex items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm font-medium {% if 'error' in message.tags %}border-red-200 bg-red-50 text-red-800{% elif 'warning' in message.tags %}border-amber-200 bg-amber-50 text-amber-800{% else %}border-emerald-200 bg-emerald-50 text-emerald-800{% endif %}"
+            >
+              <span>{{ message }}</span>
+              <button
+                type="button"
+                onclick="this.parentElement.remove()"
+                aria-label="Dismiss notification"
+                class="rounded p-0.5 opacity-70 hover:opacity-100"
+              >&times;</button>
+            </div>
+          {% endfor %}
+        </div>
       {% endif %}
+
       {% block content %}{% endblock %}
     </main>
+
+    <footer class="border-t border-slate-200 bg-white">
+      <div class="mx-auto flex max-w-6xl flex-col items-center justify-between gap-2 px-4 py-4 text-xs text-slate-500 sm:flex-row sm:px-6">
+        <span>FinTrack &middot; Personal Expense Tracker</span>
+        <span>Your financial data stays private to your account.</span>
+      </div>
+    </footer>
+
+    <script>
+      const menuBtn = document.getElementById("mobile-menu-btn");
+      const mobileMenu = document.getElementById("mobile-menu");
+      if (menuBtn && mobileMenu) {
+        menuBtn.addEventListener("click", () => {
+          const isOpen = !mobileMenu.classList.contains("hidden");
+          mobileMenu.classList.toggle("hidden", isOpen);
+          menuBtn.setAttribute("aria-expanded", String(!isOpen));
+        });
+      }
+    </script>
   </body>
 </html>

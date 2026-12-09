@@ -1,88 +1,125 @@
 {% extends "base.html" %}
 {% block title %}Dashboard · FinTrack{% endblock %}
 {% block content %}
-  <h1>Hi {{ request.user.first_name|default:"there" }}</h1>
+  <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <h1 class="text-2xl font-bold text-slate-900">
+        Hi {{ request.user.first_name|default:"there" }}
+      </h1>
+      <p class="mt-0.5 text-sm text-slate-600">Here is an overview of your spending.</p>
+    </div>
+    <a
+      href="{% url 'expenses:add' %}"
+      class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-indigo-700"
+    >+ Add expense</a>
+  </div>
 
-  <section aria-label="Spending summary">
-    <article>
-      <h2>This month</h2>
-      <p>{{ request.user.currency }} {{ month_total }}</p>
+  <section aria-label="Spending summary" class="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+    <article class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+      <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-500">This month</h2>
+      <p class="mt-2 truncate text-lg font-bold tabular-nums text-slate-900 sm:text-2xl">
+        {{ request.user.currency }} {{ month_total }}
+      </p>
       {% if change is not None %}
-        <p>{% if change > 0 %}+{% endif %}{{ change }}% vs last month</p>
+        <p class="mt-1 text-xs font-medium {% if change > 0 %}text-red-600{% else %}text-emerald-600{% endif %}">
+          {% if change > 0 %}+{% endif %}{{ change }}% vs last month
+        </p>
       {% endif %}
     </article>
 
-    <article>
-      <h2>Today</h2>
-      <p>{{ request.user.currency }} {{ today_total }}</p>
+    <article class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+      <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-500">Today</h2>
+      <p class="mt-2 truncate text-lg font-bold tabular-nums text-slate-900 sm:text-2xl">
+        {{ request.user.currency }} {{ today_total }}
+      </p>
     </article>
 
-    <article>
-      <h2>Last month</h2>
-      <p>{{ request.user.currency }} {{ last_total }}</p>
+    <article class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+      <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-500">Last month</h2>
+      <p class="mt-2 truncate text-lg font-bold tabular-nums text-slate-900 sm:text-2xl">
+        {{ request.user.currency }} {{ last_total }}
+      </p>
     </article>
 
-    <article>
-      <h2>Top category</h2>
-      <p>{{ top_category|default:"-" }}</p>
+    <article class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+      <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-500">Top category</h2>
+      <p class="mt-2 truncate text-lg font-bold text-slate-900 sm:text-2xl">
+        {{ top_category|default:"-" }}
+      </p>
     </article>
   </section>
 
   {% if recent %}
-    <section aria-label="Spending charts">
-      <div>
-        <h2>By category (this month)</h2>
+    <section aria-label="Spending charts" class="mt-6 grid gap-4 lg:grid-cols-3">
+      <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <h2 class="mb-4 text-sm font-semibold text-slate-900">By category (this month)</h2>
         {% if chart_data.category.values %}
-          <canvas id="catChart"></canvas>
+          <div class="relative h-64">
+            <canvas id="catChart"></canvas>
+          </div>
         {% else %}
-          <p>No expenses recorded this month yet.</p>
+          <p class="py-16 text-center text-sm text-slate-500">No expenses recorded this month yet.</p>
         {% endif %}
       </div>
 
-      <div>
-        <h2>Last 6 months</h2>
-        <canvas id="monthChart"></canvas>
+      <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm lg:col-span-2">
+        <h2 class="mb-4 text-sm font-semibold text-slate-900">Last 6 months</h2>
+        <div class="relative h-64">
+          <canvas id="monthChart"></canvas>
+        </div>
       </div>
 
-      <div>
-        <h2>Daily spending this month</h2>
+      <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm lg:col-span-3">
+        <h2 class="mb-4 text-sm font-semibold text-slate-900">Daily spending this month</h2>
         {% if chart_data.daily.values %}
-          <canvas id="dayChart" height="80"></canvas>
+          <div class="relative h-56">
+            <canvas id="dayChart"></canvas>
+          </div>
         {% else %}
-          <p>No daily data for this month yet.</p>
+          <p class="py-12 text-center text-sm text-slate-500">No daily data for this month yet.</p>
         {% endif %}
       </div>
     </section>
 
-    <section aria-label="Recent transactions">
-      <h2>Recent transactions</h2>
-      <p><a href="{% url 'expenses:list' %}">View all expenses</a></p>
-      <table>
-        <thead>
-          <tr>
-            <th scope="col">Date</th>
-            <th scope="col">Description</th>
-            <th scope="col">Category</th>
-            <th scope="col">Amount</th>
-          </tr>
-        </thead>
-        <tbody>
-          {% for expense in recent %}
+    <section aria-label="Recent transactions" class="mt-6 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <div class="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+        <h2 class="text-sm font-semibold text-slate-900">Recent transactions</h2>
+        <a href="{% url 'expenses:list' %}" class="text-sm font-medium text-indigo-600 hover:text-indigo-700">
+          View all &rarr;
+        </a>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-sm">
+          <thead class="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-500">
             <tr>
-              <td>{{ expense.date|date:"d M" }}</td>
-              <td>{{ expense.description }}</td>
-              <td>
-                {% if expense.category %}
-                  {{ expense.category.icon }} {{ expense.category.name }}
-                {% else %}
-                  -
-                {% endif %}
-              </td>
-              <td>{{ request.user.currency }} {{ expense.amount }}</td>
+              <th scope="col" class="px-5 py-3">Date</th>
+              <th scope="col" class="px-5 py-3">Description</th>
+              <th scope="col" class="px-5 py-3">Category</th>
+              <th scope="col" class="px-5 py-3 text-right">Amount</th>
             </tr>
-          {% endfor %}
-        </tbody>
-      </table>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            {% for expense in recent %}
+              <tr class="hover:bg-slate-50/80">
+                <td class="whitespace-nowrap px-5 py-3.5 text-slate-600">{{ expense.date|date:"d M" }}</td>
+                <td class="px-5 py-3.5 font-medium text-slate-900">{{ expense.description }}</td>
+                <td class="whitespace-nowrap px-5 py-3.5 text-slate-600">
+                  {% if expense.category %}
+                    <span class="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-700">
+                      {{ expense.category.icon }} {{ expense.category.name }}
+                    </span>
+                  {% else %}
+                    <span class="text-slate-400">-</span>
+                  {% endif %}
+                </td>
+                <td class="whitespace-nowrap px-5 py-3.5 text-right font-semibold tabular-nums text-slate-900">
+                  {{ request.user.currency }} {{ expense.amount }}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
     </section>
 
     {{ chart_data|json_script:"chart-data" }}
@@ -96,9 +133,13 @@
           type: "doughnut",
           data: {
             labels: d.category.labels,
-            datasets: [{ data: d.category.values, backgroundColor: d.category.colors }],
+            datasets: [{ data: d.category.values, backgroundColor: d.category.colors, borderWidth: 0 }],
           },
-          options: { plugins: { legend: { position: "bottom" } } },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { position: "bottom", labels: { boxWidth: 12, padding: 14 } } },
+          },
         });
       }
 
@@ -108,9 +149,14 @@
           type: "bar",
           data: {
             labels: d.monthly.labels,
-            datasets: [{ label: "Spent", data: d.monthly.values, backgroundColor: "#6366f1" }],
+            datasets: [{ label: "Spent", data: d.monthly.values, backgroundColor: "#6366f1", borderRadius: 6 }],
           },
-          options: { plugins: { legend: { display: false } } },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: { y: { beginAtZero: true } },
+          },
         });
       }
 
@@ -120,17 +166,32 @@
           type: "line",
           data: {
             labels: d.daily.labels,
-            datasets: [{ label: "Spent", data: d.daily.values, borderColor: "#6366f1", tension: 0.3 }],
+            datasets: [{
+              label: "Spent",
+              data: d.daily.values,
+              borderColor: "#6366f1",
+              backgroundColor: "rgba(99, 102, 241, 0.1)",
+              fill: true,
+              tension: 0.3,
+            }],
           },
-          options: { plugins: { legend: { display: false } } },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: { y: { beginAtZero: true } },
+          },
         });
       }
     </script>
   {% else %}
-    <section aria-label="Empty dashboard">
-      <h2>No expenses yet</h2>
-      <p>Add your first expense to see charts and trends here.</p>
-      <p><a href="{% url 'expenses:add' %}">+ Add expense</a></p>
+    <section aria-label="Empty dashboard" class="mt-6 rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center shadow-sm">
+      <h2 class="text-lg font-semibold text-slate-900">No expenses yet</h2>
+      <p class="mt-1 text-sm text-slate-600">Add your first expense to see charts and trends here.</p>
+      <a
+        href="{% url 'expenses:add' %}"
+        class="mt-5 inline-block rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-indigo-700"
+      >+ Add expense</a>
     </section>
   {% endif %}
 {% endblock %}
