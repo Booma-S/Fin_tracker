@@ -24,9 +24,10 @@ jobs:
           --health-retries 5
 
     env:
-      SECRET_KEY: ci-only-dummy-secret-key-1234567890
+      SECRET_KEY: ci-only-dummy-secret-key-never-use-in-production-0123456789-ABCDEFGHIJKLMNOPQRSTUVWXYZ
       DJANGO_SETTINGS_MODULE: config.settings.dev
       DATABASE_URL: postgres://postgres:postgres@localhost:5432/fintrack
+      ALLOWED_HOSTS: localhost,127.0.0.1
 
     steps:
       - uses: actions/checkout@v4
@@ -49,12 +50,16 @@ jobs:
       - name: Check missing migrations
         run: python manage.py makemigrations --check --dry-run
 
+      - name: Check production security settings
+        run: python manage.py check --deploy
+        env:
+          DJANGO_SETTINGS_MODULE: config.settings.prod
+
       - name: Run tests with coverage
         run: pytest --cov=apps --cov-fail-under=70
 
       - name: Vulnerability scan
         run: pip-audit -r requirements/prod.txt
-        continue-on-error: true
 
   docker:
     needs: test
@@ -63,3 +68,19 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build Docker image
         run: docker build -t fintrack:ci .
+
+      - name: Smoke-test Docker Compose with PostgreSQL
+        run: |
+          docker compose up --build --detach
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:8000/healthz/ >/dev/null; then
+              break
+            fi
+            sleep 2
+          done
+          curl --fail --silent --show-error http://127.0.0.1:8000/healthz/
+          curl --fail --silent --show-error --output /dev/null http://127.0.0.1:8000/
+
+      - name: Stop Docker Compose services
+        if: always()
+        run: docker compose down

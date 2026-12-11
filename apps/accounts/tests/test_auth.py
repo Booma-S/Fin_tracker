@@ -57,6 +57,15 @@ class AuthenticationFlowTests(TestCase):
         self.assertRedirects(response, reverse("dashboard:home"))
         self.assertEqual(int(self.client.session["_auth_user_id"]), self.user.pk)
 
+    @override_settings(AXES_FAILURE_LIMIT=2, AXES_COOLOFF_TIME=None)
+    def test_axes_locks_out_repeated_failed_logins(self):
+        login_data = {"username": self.user.email, "password": "incorrect-password"}
+
+        for _ in range(3):
+            response = self.client.post(reverse("login"), login_data)
+
+        self.assertIn(response.status_code, (403, 429))
+
     def test_profile_requires_authentication(self):
         response = self.client.get(reverse("accounts:profile"))
 
