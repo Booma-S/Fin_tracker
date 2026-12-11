@@ -27,14 +27,10 @@ AXES_IPWARE_META_PRECEDENCE_ORDER = ("HTTP_CF_CONNECTING_IP", "REMOTE_ADDR")
 CSRF_TRUSTED_ORIGINS = env.list("CSRF_TRUSTED_ORIGINS", default=[])
 
 # ---------------------------------------------------------------------------
-# Email (SMTP via SendGrid / Mailgun / etc.)
+# Email (Resend API via django-anymail; works on Render Free without SMTP ports)
 # ---------------------------------------------------------------------------
-EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
-EMAIL_HOST = env("EMAIL_HOST", default="")
-EMAIL_PORT = env.int("EMAIL_PORT", default=587)
-EMAIL_HOST_USER = env("EMAIL_HOST_USER", default="")
-EMAIL_HOST_PASSWORD = env("EMAIL_HOST_PASSWORD", default="")
-EMAIL_USE_TLS = True
+EMAIL_BACKEND = "anymail.backends.resend.EmailBackend"
+ANYMAIL = {"RESEND_API_KEY": env("RESEND_API_KEY", default="")}
 DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="FinTrack <no-reply@example.com>")
 
 # ---------------------------------------------------------------------------

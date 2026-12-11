@@ -109,10 +109,24 @@ Production uses `config.settings.prod`, Gunicorn, PostgreSQL, HTTPS, secure sess
 - `DATABASE_URL` (PostgreSQL connection string with TLS where supported)
 - `ALLOWED_HOSTS` (comma-separated service and custom domains)
 - `CSRF_TRUSTED_ORIGINS` (comma-separated HTTPS origins)
-- SMTP settings when real password-reset email delivery is enabled
+- `RESEND_API_KEY` (send-only Resend API key)
+- `DEFAULT_FROM_EMAIL` (sender address on a domain verified with Resend)
 - `SENTRY_DSN` when error reporting is configured
 
-The Render blueprint uses `/healthz/` for its health probe. Do not deploy with the sample `.env` values. Keep `.env`, database files, and production secrets out of Git.
+The Render blueprint uses `/healthz/` for its health probe, pins Python 3.12.10, and expects an external PostgreSQL URL rather than provisioning a Render database. It binds Gunicorn to Render's assigned `$PORT`. Blueprint values marked `sync: false` must be entered in the Render dashboard; never commit their values.
+
+### Phase 6 preview deployment
+
+1. Create a separate PostgreSQL project with Neon or Supabase. Use its TLS-enabled connection string for `DATABASE_URL`; never use a local SQLite file in production.
+2. Create a Render Blueprint from this repository and review the resource changes before applying them. The free web service is for a preview with fake data: it can sleep after inactivity and cold-start for the next request. Do not use a 10-minute keep-alive monitor to prevent sleeping.
+3. Enter the exact Render hostname in `ALLOWED_HOSTS` and its HTTPS origin in `CSRF_TRUSTED_ORIGINS`. Add a Resend send-only API key and a `DEFAULT_FROM_EMAIL` on a verified sender domain. Render Free blocks SMTP ports 25, 465, and 587, so production password-reset email uses Resend's HTTPS API.
+4. Create a Sentry project and set `SENTRY_DSN`. Verify reporting with a controlled test event; do not add a public route that deliberately throws an error.
+5. Confirm the deploy is healthy at `/healthz/`, open the HTTPS site, test sign-up and password reset with a test account, and verify two test users cannot see each other's records.
+6. Choose and test a database backup and restore procedure before storing real financial data. Free database plans may lack automatic backups or pause on inactivity; do not treat the provider's internal durability as a backup.
+
+For this free Render preview, migrations run as part of the build because Render only offers a separate pre-deploy command on paid services. If moving to a paid Render service, move migrations to `preDeployCommand` before relying on repeated production deploys.
+
+Do not deploy with the sample `.env` values. Keep `.env`, database files, and production secrets out of Git.
 
 ## Security notes
 
