@@ -1,0 +1,10 @@
+{% load fintrack %}
+<article class="recent-row">
+  <div class="recent-date">{{ expense.date|date:"d M" }}</div>
+  <div class="recent-description">
+    <strong>{{ expense.description }}</strong>
+    <span>{% if expense.category %}<i class="category-dot" style="--category-color: {{ expense.category.color }}" aria-hidden="true"></i>{{ expense.category.name }}{% else %}Uncategorized{% endif %}</span>
+  </div>
+  <div class="recent-method">{{ expense.get_payment_method_display }}</div>
+  <div class="transaction-amount transaction-amount--expense">−{{ expense.amount|money:request.user.currency }}</div>
+</article>

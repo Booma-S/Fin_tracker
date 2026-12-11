@@ -124,6 +124,36 @@ class ExpenseViewTests(TestCase):
         )
         self.assertEqual(response.context["total"], Decimal("160.00"))
 
+    def test_expenses_are_grouped_by_month(self):
+        self.client.force_login(self.user)
+        today = timezone.localdate()
+        previous_month = today.replace(day=1) - timedelta(days=1)
+        Expense.objects.create(
+            user=self.user,
+            category=self.food,
+            amount=Decimal("12.00"),
+            description="This month's expense",
+            date=today,
+        )
+        Expense.objects.create(
+            user=self.user,
+            category=self.food,
+            amount=Decimal("15.00"),
+            description="Previous month's expense",
+            date=previous_month,
+        )
+
+        response = self.client.get(reverse("expenses:list"))
+
+        self.assertEqual(
+            [group["label"] for group in response.context["month_groups"]],
+            [today.strftime("%B, %Y"), previous_month.strftime("%B, %Y")],
+        )
+        self.assertLess(
+            response.content.index(today.strftime("%B, %Y").encode()),
+            response.content.index(previous_month.strftime("%B, %Y").encode()),
+        )
+
     def test_csv_export_prevents_formula_injection(self):
         self.client.force_login(self.user)
         Expense.objects.create(
@@ -140,3 +170,78 @@ class ExpenseViewTests(TestCase):
         body = response.content.decode("utf-8")
         self.assertIn("'=CMD|'/C calc'!A0", body)
         self.assertIn("'+1234", body)
+        self.assertIn("Amount,Currency,Method", body)
+        self.assertIn(",INR,UPI,", body)
+
+    def test_htmx_filter_returns_results_partial(self):
+        self.client.force_login(self.user)
+        Expense.objects.create(
+            user=self.user,
+            category=self.food,
+            amount=Decimal("20.00"),
+            description="Morning coffee",
+        )
+
+        response = self.client.get(
+            reverse("expenses:list"),
+            {"q": "coffee"},
+            HTTP_HX_REQUEST="true",
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, "components/transaction_results.html")
+        self.assertContains(response, "Morning coffee")
+        self.assertNotContains(response, "<html")
+
+    def test_htmx_delete_refreshes_scoped_results_and_total(self):
+        self.client.force_login(self.user)
+        expense = Expense.objects.create(
+            user=self.user,
+            category=self.food,
+            amount=Decimal("20.00"),
+            description="Remove me",
+        )
+        Expense.objects.create(
+            user=self.user,
+            category=self.food,
+            amount=Decimal("30.00"),
+            description="Keep me",
+        )
+
+        response = self.client.post(
+            reverse("expenses:delete", args=[expense.pk]),
+            HTTP_HX_REQUEST="true",
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Keep me")
+        self.assertNotContains(response, "Remove me")
+        self.assertContains(response, "₹30.00")
+        self.assertIn("fintrack-toast", response["HX-Trigger"])
+
+    def test_htmx_quick_add_saves_and_returns_to_current_page(self):
+        self.client.force_login(self.user)
+        add_url = reverse("expenses:add")
+        query = {"quick": "1", "return_to": "/expenses/"}
+        data = {
+            "amount": "18.50",
+            "description": "Quick lunch",
+            "category": self.food.pk,
+            "date": timezone.localdate().isoformat(),
+            "payment_method": Expense.PaymentMethod.CASH,
+            "notes": "",
+        }
+
+        form_response = self.client.get(add_url, query, HTTP_HX_REQUEST="true")
+        self.assertEqual(form_response.status_code, 200)
+        self.assertContains(form_response, "quick-add-title")
+
+        response = self.client.post(
+            f"{add_url}?quick=1&return_to=%2Fexpenses%2F",
+            data,
+            HTTP_HX_REQUEST="true",
+        )
+
+        self.assertEqual(response.status_code, 204)
+        self.assertEqual(response["HX-Redirect"], "/expenses/")
+        self.assertTrue(Expense.objects.filter(user=self.user, description="Quick lunch").exists())

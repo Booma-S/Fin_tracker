@@ -4,7 +4,7 @@
   <div class="mx-auto max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
     <h1 class="text-xl font-bold text-slate-900">Delete this category?</h1>
     <p class="mt-2 rounded-lg bg-slate-50 px-4 py-3 text-sm text-slate-700">
-      <span class="font-medium text-slate-900">{{ object.icon }} {{ object.name }}</span>
+      <span class="font-medium text-slate-900"><i class="category-dot mr-1" style="--category-color: {{ object.color }}" aria-hidden="true"></i>{{ object.name }}</span>
       &middot; {{ object.get_kind_display }}
     </p>
     <p class="mt-2 text-xs text-slate-500">

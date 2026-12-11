@@ -109,7 +109,7 @@ class DashboardViewTests(TestCase):
         self.assertNotContains(response, "Other user expense")
         self.assertContains(response, 'id="chart-data"')
 
-    def test_dashboard_caps_recent_transactions_at_eight(self):
+    def test_dashboard_caps_recent_expenses_at_four(self):
         today = timezone.localdate()
         for idx in range(10):
             Expense.objects.create(
@@ -123,7 +123,7 @@ class DashboardViewTests(TestCase):
         self.client.force_login(self.user)
         response = self.client.get(reverse("dashboard:home"))
 
-        self.assertEqual(len(response.context["recent"]), 8)
+        self.assertEqual(len(response.context["recent"]), 4)
 
     def test_uses_compiled_tailwind_css_instead_of_cdn(self):
         self.client.force_login(self.user)
@@ -206,7 +206,9 @@ class DashboardViewTests(TestCase):
         self.assertEqual(len(response.context["budget_items"]), 1)
         self.assertEqual(len(response.context["budget_alerts"]), 1)
         self.assertEqual(response.context["budget_alerts"][0].status, "exceeded")
-        self.assertContains(response, "Budget alert")
+        self.assertEqual(response.context["dashboard_budget_items"], [])
+        self.assertEqual(response.context["dashboard_budget_alerts"], [])
+        self.assertNotContains(response, "Budget alert")
 
         # Payment method breakdown
         methods = {m["code"]: m for m in response.context["payment_breakdown"]}
@@ -220,3 +222,43 @@ class DashboardViewTests(TestCase):
         self.assertEqual(insights["Food & Dining"]["delta"], Decimal("200.00"))
         self.assertEqual(insights["Food & Dining"]["pct_change"], 200.0)
         self.assertEqual(insights["Food & Dining"]["direction"], "up")
+
+    def test_dashboard_shows_only_the_overall_monthly_budget(self):
+        today = timezone.localdate()
+        Expense.objects.create(
+            user=self.user,
+            category=self.food,
+            amount=Decimal("300.00"),
+            description="Groceries",
+            date=today,
+        )
+        Budget.objects.create(
+            user=self.user,
+            category=self.food,
+            amount=Decimal("250.00"),
+            year=today.year,
+            month=today.month,
+            alert_threshold=80,
+        )
+        Budget.objects.create(
+            user=self.user,
+            category=None,
+            amount=Decimal("350.00"),
+            year=today.year,
+            month=today.month,
+            alert_threshold=80,
+        )
+
+        self.client.force_login(self.user)
+        response = self.client.get(reverse("dashboard:home"))
+
+        self.assertEqual(
+            [item.label for item in response.context["dashboard_budget_items"]],
+            ["Overall Monthly Budget"],
+        )
+        self.assertEqual(
+            [item.label for item in response.context["dashboard_budget_alerts"]],
+            ["Overall Monthly Budget"],
+        )
+        self.assertContains(response, "Overall Monthly Budget")
+        self.assertNotContains(response, "Food &amp; Dining — Exceeded by")

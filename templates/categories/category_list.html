@@ -3,8 +3,7 @@
 {% block content %}
   <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
     <div>
-      <h1 class="text-2xl font-bold text-slate-900">Categories</h1>
-      <p class="mt-0.5 text-sm text-slate-600">Create custom categories or browse FinTrack defaults.</p>
+      {% include "components/page_title.html" with eyebrow="Organize your activity" heading="Categories" description="Create custom categories or browse FinTrack defaults." %}
     </div>
     <a
       href="{% url 'categories:add' %}"
@@ -17,7 +16,7 @@
       <h2 class="text-sm font-semibold text-slate-900">Your custom categories</h2>
     </div>
     <div class="overflow-x-auto">
-      <table class="w-full text-left text-sm">
+      <table class="responsive-table category-table text-left text-sm">
         <thead class="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-500">
           <tr>
             <th scope="col" class="px-5 py-3">Category</th>
@@ -29,24 +28,24 @@
         <tbody class="divide-y divide-slate-100">
           {% for category in custom_categories %}
             <tr class="hover:bg-slate-50/80">
-              <td class="whitespace-nowrap px-5 py-3.5 font-medium text-slate-900">
+              <td data-label="Category" class="whitespace-nowrap px-5 py-3.5 font-medium text-slate-900">
                 <span class="inline-flex items-center gap-2">
-                  <span>{{ category.icon }}</span>
+                  <span class="inline-block h-3 w-3 rounded-full border border-slate-300" style="background-color: {{ category.color }}" aria-hidden="true"></span>
                   <span>{{ category.name }}</span>
                 </span>
               </td>
-              <td class="whitespace-nowrap px-5 py-3.5">
+              <td data-label="Type" class="whitespace-nowrap px-5 py-3.5">
                 <span class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium {% if category.kind == 'income' %}bg-emerald-50 text-emerald-700{% else %}bg-slate-100 text-slate-700{% endif %}">
                   {{ category.get_kind_display }}
                 </span>
               </td>
-              <td class="whitespace-nowrap px-5 py-3.5 text-slate-600">
+              <td data-label="Color" class="whitespace-nowrap px-5 py-3.5 text-slate-600">
                 <span class="inline-flex items-center gap-2">
                   <span class="inline-block h-3.5 w-3.5 rounded-full border border-slate-200" style="background-color: {{ category.color }}"></span>
                   <span class="font-mono text-xs">{{ category.color }}</span>
                 </span>
               </td>
-              <td class="whitespace-nowrap px-5 py-3.5 text-right text-sm">
+              <td data-label="Actions" class="whitespace-nowrap px-5 py-3.5 text-right text-sm">
                 <a href="{% url 'categories:edit' category.pk %}" class="font-medium text-indigo-600 hover:text-indigo-700">Edit</a>
                 <a href="{% url 'categories:delete' category.pk %}" class="ml-3 font-medium text-red-600 hover:text-red-700">Delete</a>
               </td>
@@ -71,7 +70,7 @@
       {% for category in system_categories %}
         <span class="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-medium text-slate-700">
           <span class="inline-block h-2 w-2 rounded-full" style="background-color: {{ category.color }}"></span>
-          <span>{{ category.icon }} {{ category.name }}</span>
+          <span>{{ category.name }}</span>
           <span class="text-slate-400">&middot; {{ category.get_kind_display }}</span>
         </span>
       {% endfor %}

@@ -1,0 +1,40 @@
+{% load fintrack %}
+<article class="transaction-row" id="transaction-{{ transaction_kind }}-{{ item.pk }}">
+  <span class="transaction-date text-sm text-slate-600">
+    <span class="transaction-mobile-label">Date · </span>{{ item.date|date:"d M Y" }}
+  </span>
+  <span class="transaction-description min-w-0 truncate font-semibold text-slate-900" title="{{ item.description }}">{{ item.description }}</span>
+  <span class="transaction-category min-w-0 truncate text-sm text-slate-600">
+    <span class="transaction-mobile-label">Category · </span>
+    {% if item.category %}
+      <span class="category-chip"><span class="category-dot" style="--category-color: {{ item.category.color }}" aria-hidden="true"></span>{{ item.category.name }}</span>
+    {% else %}<span class="text-slate-400">Uncategorized</span>{% endif %}
+  </span>
+  <span class="transaction-method text-sm text-slate-600"><span class="transaction-mobile-label">Paid via · </span>{{ item.get_payment_method_display }}</span>
+  <span class="transaction-amount {% if transaction_kind == 'income' %}transaction-amount--income{% else %}transaction-amount--expense{% endif %}">
+    {% if transaction_kind == "income" %}+{% endif %}{{ item.amount|money:request.user.currency }}
+  </span>
+  <span class="transaction-actions flex items-center justify-end gap-1">
+    {% if transaction_kind == "income" %}
+      <a href="{% url 'income:edit' item.pk %}" class="icon-button" aria-label="Edit {{ item.description }}" title="Edit">
+        <svg viewBox="0 0 24 24" fill="none" class="h-4 w-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 5 5 5M4 20l4-.8L19 8a2.1 2.1 0 0 0-3-3L5 16z"/></svg>
+      </a>
+      <form method="post" action="{% url 'income:delete' item.pk %}{% if querystring %}?{{ querystring }}{% endif %}" hx-post="{% url 'income:delete' item.pk %}{% if querystring %}?{{ querystring }}{% endif %}" hx-target="#transaction-results" hx-swap="outerHTML" hx-confirm="Delete this income entry?" class="inline">
+        {% csrf_token %}
+        <button type="submit" class="icon-button text-red-600" aria-label="Delete {{ item.description }}" title="Delete">
+          <svg viewBox="0 0 24 24" fill="none" class="h-4 w-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6m4-6v6M5 7l1 14h12l1-14M9 7V4h6v3"/></svg>
+        </button>
+      </form>
+    {% else %}
+      <a href="{% url 'expenses:edit' item.pk %}" class="icon-button" aria-label="Edit {{ item.description }}" title="Edit">
+        <svg viewBox="0 0 24 24" fill="none" class="h-4 w-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 5 5 5M4 20l4-.8L19 8a2.1 2.1 0 0 0-3-3L5 16z"/></svg>
+      </a>
+      <form method="post" action="{% url 'expenses:delete' item.pk %}{% if querystring %}?{{ querystring }}{% endif %}" hx-post="{% url 'expenses:delete' item.pk %}{% if querystring %}?{{ querystring }}{% endif %}" hx-target="#transaction-results" hx-swap="outerHTML" hx-confirm="Delete this expense?" class="inline">
+        {% csrf_token %}
+        <button type="submit" class="icon-button text-red-600" aria-label="Delete {{ item.description }}" title="Delete">
+          <svg viewBox="0 0 24 24" fill="none" class="h-4 w-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6m4-6v6M5 7l1 14h12l1-14M9 7V4h6v3"/></svg>
+        </button>
+      </form>
+    {% endif %}
+  </span>
+</article>

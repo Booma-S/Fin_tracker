@@ -1,0 +1,21 @@
+{% load fintrack %}
+<article class="budget-card">
+  <div class="flex items-start justify-between gap-3">
+    <div class="min-w-0">
+      <h3 class="budget-card-title truncate font-semibold text-slate-900">{% if item.budget.category %}<i class="category-dot" style="--category-color: {{ item.budget.category.color }}" aria-hidden="true"></i>{% endif %}{{ item.label }}</h3>
+      <p class="mt-1 text-xs text-slate-600">Alert at {{ item.budget.alert_threshold }}%</p>
+    </div>
+    <span class="budget-status budget-status--{{ item.status }}">{{ item.percent_used }}%</span>
+  </div>
+  <div class="budget-track" role="progressbar" aria-label="{{ item.label }} budget used" aria-valuenow="{{ item.percent_used }}" aria-valuemin="0" aria-valuemax="100">
+    <span class="budget-track-fill budget-track-fill--{{ item.status }}" style="width: {{ item.bar_width }}%"></span>
+  </div>
+  <div class="budget-caption">
+    <span>{{ item.spent|money:request.user.currency }} <span class="text-slate-500">of</span> {{ item.budget.amount|money:request.user.currency }}</span>
+    {% if item.status == "exceeded" %}
+      <strong class="text-red-600">Exceeded by {{ item.over_by|money:request.user.currency }}</strong>
+    {% else %}
+      <strong>{{ item.remaining|money:request.user.currency }} left</strong>
+    {% endif %}
+  </div>
+</article>

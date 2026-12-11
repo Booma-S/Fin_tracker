@@ -9,8 +9,14 @@ from .models import Budget
 MONTH_CHOICES = [(m, calendar.month_name[m]) for m in range(1, 13)]
 
 
+class BudgetCategoryChoiceField(forms.ModelChoiceField):
+    def label_from_instance(self, obj):
+        return obj.name
+
+
 class BudgetForm(forms.ModelForm):
     month = forms.TypedChoiceField(choices=MONTH_CHOICES, coerce=int)
+    category = BudgetCategoryChoiceField(queryset=Category.objects.none(), required=False)
 
     class Meta:
         model = Budget
@@ -28,6 +34,9 @@ class BudgetForm(forms.ModelForm):
     def __init__(self, *args, user, **kwargs):
         super().__init__(*args, **kwargs)
         self.user = user
+        self.fields["category"].help_text = (
+            "Leave as overall budget to cap your total monthly spending."
+        )
         self.fields["category"].queryset = Category.objects.available_to(user).expenses()
         self.fields["category"].empty_label = "Overall monthly budget (all categories)"
 

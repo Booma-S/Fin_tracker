@@ -1,12 +1,12 @@
 {% extends "base.html" %}
 {% block title %}{% if object %}Edit{% else %}Add{% endif %} category · FinTrack{% endblock %}
 {% block content %}
-  <div class="mx-auto max-w-lg rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+  <div class="form-shell surface-card mx-auto max-w-lg p-6 sm:p-8">
     <h1 class="text-2xl font-bold text-slate-900">
       {% if object %}Edit category{% else %}Add custom category{% endif %}
     </h1>
     <p class="mt-1 text-sm text-slate-600">
-      Organize your expenses or income with a custom label, emoji icon, and chart color.
+      Organize your expenses or income with a clear label and category color.
     </p>
 
     <form method="post" class="form-stack mt-6">

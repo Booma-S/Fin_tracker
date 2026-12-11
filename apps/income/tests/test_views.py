@@ -113,3 +113,27 @@ class IncomeViewTests(TestCase):
         body = csv_response.content.decode("utf-8")
         self.assertIn("'=CMD()", body)
         self.assertIn("Design gig", body)
+
+    def test_htmx_quick_add_saves_and_returns_to_current_page(self):
+        self.client.force_login(self.user)
+        add_url = reverse("income:add")
+        data = {
+            "amount": "45.00",
+            "description": "Quick freelance payment",
+            "category": self.freelance.pk,
+            "date": timezone.localdate().isoformat(),
+            "payment_method": Income.PaymentMethod.UPI,
+            "notes": "",
+        }
+
+        response = self.client.post(
+            f"{add_url}?quick=1&return_to=%2Fincome%2F",
+            data,
+            HTTP_HX_REQUEST="true",
+        )
+
+        self.assertEqual(response.status_code, 204)
+        self.assertEqual(response["HX-Redirect"], "/income/")
+        self.assertTrue(
+            Income.objects.filter(user=self.user, description="Quick freelance payment").exists()
+        )

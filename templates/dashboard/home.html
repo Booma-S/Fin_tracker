@@ -1,365 +1,199 @@
 {% extends "base.html" %}
+{% load fintrack %}
 {% block title %}Dashboard · FinTrack{% endblock %}
 {% block content %}
-  <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
+  <section class="dashboard-intro">
     <div>
-      <h1 class="text-2xl font-bold text-slate-900">
-        Hi {{ request.user.first_name|default:"there" }}
-      </h1>
-      <p class="mt-0.5 text-sm text-slate-600">Here is an overview of your cash flow and spending.</p>
+      <span class="page-eyebrow">{% now "l, j F Y" %}</span>
+      <h1 class="font-heading text-2xl font-bold text-slate-900 sm:text-3xl">Good day, {{ request.user.first_name|default:"there" }}</h1>
+      <p class="mt-1 text-sm text-slate-600">A clear view of what’s coming in and going out.</p>
     </div>
     <div class="flex flex-wrap gap-2">
-      <a
-        href="{% url 'income:add' %}"
-        class="rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-sm font-medium text-emerald-700 transition hover:bg-emerald-100"
-      >+ Add income</a>
-      <a
-        href="{% url 'expenses:add' %}"
-        class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-indigo-700"
-      >+ Add expense</a>
+      <button type="button" class="btn-secondary" data-open-quick-add>Quick add</button>
+      <a href="{% url 'expenses:add' %}" class="btn-primary">+ Expense</a>
     </div>
-  </div>
+  </section>
 
-  {% if budget_alerts %}
-    <div class="mb-6 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+  {% if dashboard_budget_alerts %}
+    <aside class="alert-panel mb-5" role="status">
       <div class="flex flex-wrap items-center justify-between gap-2">
-        <p class="font-semibold">Budget alert{{ budget_alerts|length|pluralize }}</p>
-        <a href="{% url 'budgets:list' %}" class="text-xs font-medium text-amber-800 underline hover:text-amber-900">
-          Manage budgets &rarr;
-        </a>
+        <p class="font-semibold">Budget alert — review the budgets that need your attention</p>
+        <a href="{% url 'budgets:list' %}" class="font-semibold underline">Review budgets</a>
       </div>
-      <ul class="mt-1.5 list-disc space-y-1 pl-5 text-xs">
-        {% for item in budget_alerts %}
-          <li>
-            <span class="font-medium">{{ item.label }}</span>:
-            {% if item.status == "exceeded" %}
-              Exceeded by {{ request.user.currency }} {{ item.over_by }} ({{ item.percent_used }}% used)
-            {% else %}
-              Reached {{ item.percent_used }}% of limit ({{ request.user.currency }} {{ item.remaining }} left)
-            {% endif %}
-          </li>
+      <ul class="mt-2 space-y-1 text-sm">
+        {% for item in dashboard_budget_alerts %}
+          <li>{{ item.label }} — {% if item.status == "exceeded" %}Exceeded by {{ item.over_by|money:request.user.currency }}{% else %}{{ item.percent_used }}% used{% endif %}</li>
         {% endfor %}
       </ul>
-    </div>
+    </aside>
   {% endif %}
 
-  <section aria-label="Cash flow summary" class="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
-    <article class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
-      <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-500">Spent this month</h2>
-      <p class="mt-2 truncate text-lg font-bold tabular-nums text-slate-900 sm:text-2xl">
-        {{ request.user.currency }} {{ month_total }}
-      </p>
-      {% if change is not None %}
-        <p class="mt-1 text-xs font-medium {% if change > 0 %}text-red-600{% else %}text-emerald-600{% endif %}">
-          {% if change > 0 %}+{% endif %}{{ change }}% vs last month
-        </p>
-      {% endif %}
+  <section class="dashboard-summary" aria-label="Monthly financial summary">
+    <article class="metric-card metric-card--hero">
+      <span class="metric-label">Net balance this month</span>
+      <p class="metric-value">{{ net_balance|money:request.user.currency }}</p>
+      <p class="metric-note">Income less spending{% if savings_rate is not None %} · {{ savings_rate }}% saved{% endif %}</p>
+      <div class="hero-mark" aria-hidden="true">↗</div>
     </article>
-
-    <article class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
-      <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-500">Income this month</h2>
-      <p class="mt-2 truncate text-lg font-bold tabular-nums text-emerald-700 sm:text-2xl">
-        {{ request.user.currency }} {{ month_income }}
-      </p>
-      {% if last_income > 0 %}
-        <p class="mt-1 text-xs text-slate-500">
-          Last month: {{ request.user.currency }} {{ last_income }}
-        </p>
-      {% endif %}
+    {% include "components/stat_card.html" with label="Income this month" value=month_income|money:request.user.currency note="Income recorded so far" value_class="text-emerald-700" %}
+    <article class="metric-card">
+      <span class="metric-label">Spent this month</span>
+      <p class="metric-value">{{ month_total|money:request.user.currency }}</p>
+      {% if change is not None %}<p class="metric-note {% if change > 0 %}text-red-600{% else %}text-emerald-700{% endif %}">{% if change > 0 %}+{% endif %}{{ change }}% vs last month</p>{% else %}<p class="metric-note">No previous month to compare</p>{% endif %}
     </article>
+    {% include "components/stat_card.html" with label="Today" value=today_total|money:request.user.currency note="Your spending today" %}
+    {% include "components/stat_card.html" with label="Last month" value=last_total|money:request.user.currency note="Previous month's spending" %}
+    {% include "components/stat_card.html" with label="Top category" value=top_category|default:"—" note="Highest spending this month" value_class="metric-value--text" %}
+  </section>
 
-    <article class="col-span-2 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5 lg:col-span-1">
-      <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-500">Net balance</h2>
-      <p class="mt-2 truncate text-lg font-bold tabular-nums sm:text-2xl {% if net_balance >= 0 %}text-emerald-700{% else %}text-red-600{% endif %}">
-        {{ request.user.currency }} {{ net_balance }}
-      </p>
-      {% if savings_rate is not None %}
-        <p class="mt-1 text-xs text-slate-600">Savings rate: {{ savings_rate }}%</p>
-      {% endif %}
+  {% if dashboard_budget_items %}
+    <section class="surface-card dashboard-panel mt-5" aria-label="Monthly budgets">
+      <div class="panel-heading">
+        <div><span class="page-eyebrow">Plan ahead</span><h2 class="panel-title">Monthly budgets</h2></div>
+        <a href="{% url 'budgets:list' %}" class="text-sm font-semibold text-indigo-600">All budgets <span aria-hidden="true">→</span></a>
+      </div>
+      <div class="budget-grid">
+        {% for item in dashboard_budget_items %}
+          {% include "components/budget_card.html" with item=item %}
+        {% endfor %}
+      </div>
+    </section>
+  {% else %}
+    <section class="surface-card dashboard-panel mt-5 flex flex-wrap items-center justify-between gap-4">
+      <div><span class="page-eyebrow">Plan ahead</span><h2 class="panel-title">Set a monthly budget</h2><p class="mt-1 text-sm text-slate-600">Choose a spending limit and see how you’re tracking.</p></div>
+      <a href="{% url 'budgets:add' %}" class="btn-secondary">Create a budget</a>
+    </section>
+  {% endif %}
+
+  <section class="dashboard-charts mt-5" aria-label="Spending charts">
+    <article class="surface-card dashboard-panel chart-panel">
+      <div class="panel-heading"><div><span class="page-eyebrow">Where it goes</span><h2 class="panel-title">Spending by category</h2></div></div>
+      {% if chart_data.category.values %}<div class="chart-wrap"><canvas id="catChart" aria-label="Spending by category"></canvas></div>{% else %}<div class="chart-empty">Category spending will appear here when you add expenses.</div>{% endif %}
     </article>
-
-    <article class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
-      <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-500">Today</h2>
-      <p class="mt-2 truncate text-lg font-bold tabular-nums text-slate-900 sm:text-2xl">
-        {{ request.user.currency }} {{ today_total }}
-      </p>
+    <article class="surface-card dashboard-panel chart-panel chart-panel--wide">
+      <div class="panel-heading"><div><span class="page-eyebrow">Your trend</span><h2 class="panel-title">Last six months</h2></div></div>
+      <div class="chart-wrap"><canvas id="monthChart" aria-label="Spending over the last six months"></canvas></div>
     </article>
-
-    <article class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
-      <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-500">Last month spent</h2>
-      <p class="mt-2 truncate text-lg font-bold tabular-nums text-slate-900 sm:text-2xl">
-        {{ request.user.currency }} {{ last_total }}
-      </p>
+    <article class="surface-card dashboard-panel chart-panel chart-panel--wide">
+      <div class="panel-heading"><div><span class="page-eyebrow">Daily view</span><h2 class="panel-title">Spending this month</h2></div></div>
+      {% if chart_data.daily.values %}<div class="chart-wrap"><canvas id="dayChart" aria-label="Daily spending this month"></canvas></div>{% else %}<div class="chart-empty">Daily spending will appear here after your first expense.</div>{% endif %}
     </article>
-
-    <article class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
-      <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-500">Top category</h2>
-      <p class="mt-2 truncate text-lg font-bold text-slate-900 sm:text-2xl">
-        {{ top_category|default:"-" }}
-      </p>
+    <article class="surface-card dashboard-panel chart-panel">
+      <div class="panel-heading"><div><span class="page-eyebrow">How you pay</span><h2 class="panel-title">Payment methods</h2></div></div>
+      {% if payment_breakdown %}
+        <div class="chart-wrap chart-wrap--short"><canvas id="methodChart" aria-label="Expense totals by payment method"></canvas></div>
+        <ul class="payment-legend mt-3">
+          {% for item in payment_breakdown %}<li><span class="payment-label"><i style="--method-color: {{ item.color }}"></i>{{ item.label }} <small>({{ item.count }})</small></span><strong>{{ item.total|money:request.user.currency }} · {{ item.percent }}%</strong></li>{% endfor %}
+        </ul>
+      {% else %}<div class="chart-empty">Payment method totals will appear here.</div>{% endif %}
     </article>
   </section>
 
-  {% if budget_items %}
-    <section aria-label="Monthly budgets" class="mt-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-      <div class="mb-4 flex items-center justify-between gap-2">
-        <h2 class="text-sm font-semibold text-slate-900">Monthly budgets</h2>
-        <a href="{% url 'budgets:list' %}" class="text-xs font-medium text-indigo-600 hover:text-indigo-700">
-          View all &rarr;
-        </a>
-      </div>
-      <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {% for item in budget_items %}
-          <div class="rounded-xl border border-slate-200 bg-slate-50/60 p-3.5">
-            <div class="flex items-center justify-between gap-2 text-xs">
-              <span class="truncate font-semibold text-slate-900">{{ item.label }}</span>
-              <span class="rounded-full px-2 py-0.5 font-semibold {% if item.status == 'exceeded' %}bg-red-100 text-red-700{% elif item.status == 'warning' %}bg-amber-100 text-amber-800{% else %}bg-emerald-100 text-emerald-700{% endif %}">
-                {{ item.percent_used }}%
-              </span>
-            </div>
-            <div class="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-slate-200">
-              <div
-                class="h-full rounded-full {% if item.status == 'exceeded' %}bg-red-600{% elif item.status == 'warning' %}bg-amber-500{% else %}bg-indigo-600{% endif %}"
-                style="width: {{ item.bar_width }}%"
-              ></div>
-            </div>
-            <p class="mt-2 text-xs tabular-nums text-slate-600">
-              {{ request.user.currency }} {{ item.spent }} / {{ request.user.currency }} {{ item.budget.amount }}
-            </p>
-          </div>
+  <section class="surface-card dashboard-panel mt-5" aria-label="Month-over-month insights">
+    <div class="panel-heading insights-heading">
+      <div><span class="page-eyebrow">A little perspective</span><h2 class="panel-title">Month-over-month insights</h2></div>
+      <div class="insight-summary"><span>Avg. daily <strong>{{ avg_daily_spend|money:request.user.currency }}</strong>{% if last_avg_daily > 0 %}<small>vs {{ last_avg_daily|money:request.user.currency }}</small>{% endif %}</span><span>Projected <strong>{{ projected_month_spend|money:request.user.currency }}</strong></span></div>
+    </div>
+    {% if category_insights %}
+      <div class="insight-grid">
+        {% for insight in category_insights %}
+          <article class="insight-card">
+            <h3><i class="category-dot mr-1" style="--category-color: {{ insight.color }}" aria-hidden="true"></i>{{ insight.name }}</h3>
+            <p class="{% if insight.direction == 'up' %}text-red-600{% else %}text-emerald-700{% endif %}">{% if insight.direction == 'up' %}+{% endif %}{{ insight.delta|money:request.user.currency }}{% if insight.pct_change is not None %}<small>({% if insight.pct_change > 0 %}+{% endif %}{{ insight.pct_change }}%)</small>{% endif %}</p>
+            <span>Now {{ insight.current|money:request.user.currency }} · Before {{ insight.previous|money:request.user.currency }}</span>
+          </article>
         {% endfor %}
       </div>
-    </section>
-  {% endif %}
+    {% else %}<p class="text-sm text-slate-600">Add expenses across two months to see category changes.</p>{% endif %}
+  </section>
 
-  {% if recent %}
-    <section aria-label="Spending charts" class="mt-6 grid gap-4 lg:grid-cols-3">
-      <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-        <h2 class="mb-4 text-sm font-semibold text-slate-900">By category (this month)</h2>
-        {% if chart_data.category.values %}
-          <div class="relative h-64">
-            <canvas id="catChart"></canvas>
-          </div>
-        {% else %}
-          <p class="py-16 text-center text-sm text-slate-500">No expenses recorded this month yet.</p>
-        {% endif %}
-      </div>
+  <section class="surface-card dashboard-panel mt-5" aria-label="Recent transactions">
+    <div class="panel-heading"><div><span class="page-eyebrow">Latest activity</span><h2 class="panel-title">Recent expenses</h2></div><a href="{% url 'expenses:list' %}" class="text-sm font-semibold text-indigo-600">View expenses <span aria-hidden="true">→</span></a></div>
+    {% if recent %}
+      <div class="recent-list">{% for expense in recent %}{% include "components/recent_transaction.html" with expense=expense %}{% endfor %}</div>
+    {% else %}
+      <div class="empty-state py-8 text-center"><span class="empty-state-icon" aria-hidden="true">—</span><h3 class="mt-3 font-bold text-slate-900">No expenses yet</h3><p class="mt-1 text-sm text-slate-600">Add your first expense to see your spending trends here.</p><a href="{% url 'expenses:add' %}" class="btn-primary mt-4">Add your first expense</a></div>
+    {% endif %}
+  </section>
 
-      <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm lg:col-span-2">
-        <h2 class="mb-4 text-sm font-semibold text-slate-900">Last 6 months</h2>
-        <div class="relative h-64">
-          <canvas id="monthChart"></canvas>
-        </div>
-      </div>
+  {{ chart_data|json_script:"chart-data" }}
+  {{ request.user.currency|json_script:"currency-code" }}
+{% endblock %}
+{% block scripts %}
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <script>
+    (() => {
+      const dataNode = document.getElementById("chart-data");
+      if (!dataNode || !window.Chart) return;
+      const data = JSON.parse(dataNode.textContent);
+      const currency = JSON.parse(document.getElementById("currency-code").textContent);
+      const formatter = new Intl.NumberFormat("en-IN", { style: "currency", currency });
+      const charts = [];
+      const colors = () => {
+        const styles = getComputedStyle(document.documentElement);
+        return {
+          ink: styles.getPropertyValue("--ink").trim(),
+          muted: styles.getPropertyValue("--muted").trim(),
+          line: styles.getPropertyValue("--line").trim(),
+          surface: styles.getPropertyValue("--surface").trim(),
+          brand: styles.getPropertyValue("--brand").trim(),
+          expense: styles.getPropertyValue("--expense").trim(),
+        };
+      };
+      const chartColors = colors();
+      Chart.defaults.font.family = "Inter, system-ui, sans-serif";
+      Chart.defaults.color = chartColors.muted;
+      Chart.defaults.plugins.tooltip.backgroundColor = chartColors.ink;
+      Chart.defaults.plugins.tooltip.titleColor = "#ffffff";
+      Chart.defaults.plugins.tooltip.bodyColor = "#ffffff";
 
-      <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm lg:col-span-2">
-        <h2 class="mb-4 text-sm font-semibold text-slate-900">Daily spending this month</h2>
-        {% if chart_data.daily.values %}
-          <div class="relative h-56">
-            <canvas id="dayChart"></canvas>
-          </div>
-        {% else %}
-          <p class="py-12 text-center text-sm text-slate-500">No daily data for this month yet.</p>
-        {% endif %}
-      </div>
-
-      <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-        <h2 class="mb-4 text-sm font-semibold text-slate-900">Payment methods (this month)</h2>
-        {% if payment_breakdown %}
-          <div class="relative h-44">
-            <canvas id="methodChart"></canvas>
-          </div>
-          <ul class="mt-4 space-y-2 text-xs">
-            {% for item in payment_breakdown %}
-              <li class="flex items-center justify-between gap-2">
-                <span class="flex items-center gap-2 text-slate-700">
-                  <span class="inline-block h-2.5 w-2.5 rounded-full" style="background-color: {{ item.color }}"></span>
-                  <span class="font-medium">{{ item.label }}</span>
-                  <span class="text-slate-400">({{ item.count }})</span>
-                </span>
-                <span class="tabular-nums font-semibold text-slate-900">
-                  {{ request.user.currency }} {{ item.total }} &middot; {{ item.percent }}%
-                </span>
-              </li>
-            {% endfor %}
-          </ul>
-        {% else %}
-          <p class="py-12 text-center text-sm text-slate-500">No payment data for this month yet.</p>
-        {% endif %}
-      </div>
-    </section>
-
-    <section aria-label="Month-over-month insights" class="mt-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-      <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
-        <h2 class="text-sm font-semibold text-slate-900">Month-over-month insights</h2>
-        <div class="flex flex-wrap gap-4 text-xs text-slate-600">
-          <span>
-            Avg daily: <strong class="tabular-nums text-slate-900">{{ request.user.currency }} {{ avg_daily_spend }}</strong>
-            {% if last_avg_daily > 0 %}
-              (vs {{ request.user.currency }} {{ last_avg_daily }})
-            {% endif %}
-          </span>
-          <span>
-            Projected month-end: <strong class="tabular-nums text-slate-900">{{ request.user.currency }} {{ projected_month_spend }}</strong>
-          </span>
-        </div>
-      </div>
-
-      {% if category_insights %}
-        <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {% for insight in category_insights %}
-            <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5">
-              <p class="truncate text-xs font-semibold text-slate-900">
-                {{ insight.icon }} {{ insight.name }}
-              </p>
-              <p class="mt-1.5 text-sm font-bold tabular-nums {% if insight.direction == 'up' %}text-red-600{% else %}text-emerald-700{% endif %}">
-                {% if insight.direction == 'up' %}+{% endif %}{{ request.user.currency }} {{ insight.delta }}
-                {% if insight.pct_change is not None %}
-                  <span class="text-xs font-medium">({% if insight.pct_change > 0 %}+{% endif %}{{ insight.pct_change }}%)</span>
-                {% endif %}
-              </p>
-              <p class="mt-0.5 text-xs text-slate-500 tabular-nums">
-                Now {{ request.user.currency }} {{ insight.current }} &middot; Prev {{ request.user.currency }} {{ insight.previous }}
-              </p>
-            </div>
-          {% endfor %}
-        </div>
-      {% else %}
-        <p class="text-sm text-slate-500">Add expenses across two months to unlock category trend comparisons.</p>
-      {% endif %}
-    </section>
-
-    <section aria-label="Recent transactions" class="mt-6 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-      <div class="flex items-center justify-between border-b border-slate-200 px-5 py-4">
-        <h2 class="text-sm font-semibold text-slate-900">Recent transactions</h2>
-        <a href="{% url 'expenses:list' %}" class="text-sm font-medium text-indigo-600 hover:text-indigo-700">
-          View all &rarr;
-        </a>
-      </div>
-      <div class="overflow-x-auto">
-        <table class="w-full text-left text-sm">
-          <thead class="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-500">
-            <tr>
-              <th scope="col" class="px-5 py-3">Date</th>
-              <th scope="col" class="px-5 py-3">Description</th>
-              <th scope="col" class="px-5 py-3">Category</th>
-              <th scope="col" class="px-5 py-3 text-right">Amount</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-slate-100">
-            {% for expense in recent %}
-              <tr class="hover:bg-slate-50/80">
-                <td class="whitespace-nowrap px-5 py-3.5 text-slate-600">{{ expense.date|date:"d M" }}</td>
-                <td class="px-5 py-3.5 font-medium text-slate-900">{{ expense.description }}</td>
-                <td class="whitespace-nowrap px-5 py-3.5 text-slate-600">
-                  {% if expense.category %}
-                    <span class="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-700">
-                      {{ expense.category.icon }} {{ expense.category.name }}
-                    </span>
-                  {% else %}
-                    <span class="text-slate-400">-</span>
-                  {% endif %}
-                </td>
-                <td class="whitespace-nowrap px-5 py-3.5 text-right font-semibold tabular-nums text-slate-900">
-                  {{ request.user.currency }} {{ expense.amount }}
-                </td>
-              </tr>
-            {% endfor %}
-          </tbody>
-        </table>
-      </div>
-    </section>
-
-    {{ chart_data|json_script:"chart-data" }}
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
-    <script>
-      const d = JSON.parse(document.getElementById("chart-data").textContent);
+      const moneyTooltip = { label: (context) => `${context.dataset.label ? `${context.dataset.label}: ` : ""}${formatter.format(context.parsed.y ?? context.parsed)}` };
+      const common = { responsive: true, maintainAspectRatio: false, animation: { duration: 280 }, plugins: { tooltip: { callbacks: moneyTooltip } } };
 
       const catCanvas = document.getElementById("catChart");
-      if (catCanvas && d.category.values.length > 0) {
-        new Chart(catCanvas, {
-          type: "doughnut",
-          data: {
-            labels: d.category.labels,
-            datasets: [{ data: d.category.values, backgroundColor: d.category.colors, borderWidth: 0 }],
-          },
-          options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: { legend: { position: "bottom", labels: { boxWidth: 12, padding: 14 } } },
-          },
-        });
-      }
+      if (catCanvas && data.category.values.length) charts.push(new Chart(catCanvas, {
+        type: "doughnut",
+        data: { labels: data.category.labels, datasets: [{ data: data.category.values, backgroundColor: data.category.colors, borderColor: chartColors.surface, borderWidth: 4, hoverOffset: 5 }] },
+        options: { ...common, cutout: "70%", plugins: { ...common.plugins, legend: { position: "bottom", labels: { usePointStyle: true, pointStyle: "circle", boxWidth: 8, padding: 18, color: chartColors.muted } } } },
+      }));
 
       const monthCanvas = document.getElementById("monthChart");
-      if (monthCanvas) {
-        new Chart(monthCanvas, {
-          type: "bar",
-          data: {
-            labels: d.monthly.labels,
-            datasets: [{ label: "Spent", data: d.monthly.values, backgroundColor: "#6366f1", borderRadius: 6 }],
-          },
-          options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: { legend: { display: false } },
-            scales: { y: { beginAtZero: true } },
-          },
-        });
-      }
+      if (monthCanvas) charts.push(new Chart(monthCanvas, {
+        type: "bar",
+        data: { labels: data.monthly.labels, datasets: [{ label: "Spent", data: data.monthly.values, backgroundColor: chartColors.brand, borderRadius: 6, maxBarThickness: 42 }] },
+        options: { ...common, plugins: { ...common.plugins, legend: { display: false } }, scales: { x: { grid: { display: false }, border: { display: false }, ticks: { maxRotation: 0, autoSkip: true } }, y: { beginAtZero: true, border: { display: false }, grid: { color: chartColors.line }, ticks: { callback: (value) => formatter.format(value) } } } },
+      }));
 
       const dayCanvas = document.getElementById("dayChart");
-      if (dayCanvas && d.daily.values.length > 0) {
-        new Chart(dayCanvas, {
-          type: "line",
-          data: {
-            labels: d.daily.labels,
-            datasets: [{
-              label: "Spent",
-              data: d.daily.values,
-              borderColor: "#6366f1",
-              backgroundColor: "rgba(99, 102, 241, 0.1)",
-              fill: true,
-              tension: 0.3,
-            }],
-          },
-          options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: { legend: { display: false } },
-            scales: { y: { beginAtZero: true } },
-          },
-        });
-      }
+      if (dayCanvas && data.daily.values.length) charts.push(new Chart(dayCanvas, {
+        type: "line",
+        data: { labels: data.daily.labels, datasets: [{ label: "Spent", data: data.daily.values, borderColor: chartColors.brand, backgroundColor: `${chartColors.brand}22`, fill: true, tension: 0.35, pointRadius: 2, pointHoverRadius: 5, pointBackgroundColor: chartColors.brand }] },
+        options: { ...common, plugins: { ...common.plugins, legend: { display: false } }, scales: { x: { grid: { display: false }, border: { display: false }, ticks: { maxRotation: 0, autoSkip: true } }, y: { beginAtZero: true, border: { display: false }, grid: { color: chartColors.line }, ticks: { callback: (value) => formatter.format(value) } } } },
+      }));
 
       const methodCanvas = document.getElementById("methodChart");
-      if (methodCanvas && d.payment_method.values.length > 0) {
-        new Chart(methodCanvas, {
-          type: "doughnut",
-          data: {
-            labels: d.payment_method.labels,
-            datasets: [{
-              data: d.payment_method.values,
-              backgroundColor: d.payment_method.colors,
-              borderWidth: 0,
-            }],
-          },
-          options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: { legend: { display: false } },
-          },
+      if (methodCanvas && data.payment_method.values.length) charts.push(new Chart(methodCanvas, {
+        type: "doughnut",
+        data: { labels: data.payment_method.labels, datasets: [{ data: data.payment_method.values, backgroundColor: data.payment_method.colors, borderColor: chartColors.surface, borderWidth: 4, hoverOffset: 5 }] },
+        options: { ...common, cutout: "72%", plugins: { ...common.plugins, legend: { display: false } } },
+      }));
+
+      document.addEventListener("fintrack:theme-change", () => {
+        const next = colors();
+        charts.forEach((chart) => {
+          chart.options.plugins.tooltip.backgroundColor = next.ink;
+          if (chart.options.plugins.legend?.labels) chart.options.plugins.legend.labels.color = next.muted;
+          if (chart.options.scales?.x) chart.options.scales.x.ticks.color = next.muted;
+          if (chart.options.scales?.y) {
+            chart.options.scales.y.ticks.color = next.muted;
+            chart.options.scales.y.grid.color = next.line;
+          }
+          chart.data.datasets.forEach((dataset) => {
+            if (Array.isArray(dataset.borderColor) || dataset.borderColor === chartColors.surface) dataset.borderColor = next.surface;
+          });
+          chart.update("none");
         });
-      }
-    </script>
-  {% else %}
-    <section aria-label="Empty dashboard" class="mt-6 rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center shadow-sm">
-      <h2 class="text-lg font-semibold text-slate-900">No expenses yet</h2>
-      <p class="mt-1 text-sm text-slate-600">Add your first expense to see charts and trends here.</p>
-      <a
-        href="{% url 'expenses:add' %}"
-        class="mt-5 inline-block rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-indigo-700"
-      >+ Add expense</a>
-    </section>
-  {% endif %}
+      });
+    })();
+  </script>
 {% endblock %}

@@ -3,175 +3,151 @@
 <html lang="en" class="h-full">
   <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="FinTrack — Simple, secure personal expense tracking and analytics.">
-    <meta name="theme-color" content="#4f46e5">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="description" content="FinTrack — a thoughtful, private space to understand your money.">
+    <meta name="theme-color" content="#f6f5f0">
     <title>{% block title %}FinTrack{% endblock %}</title>
     <link rel="icon" type="image/svg+xml" href="{% static 'images/favicon.svg' %}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+      try {
+        if (localStorage.getItem("fintrack-theme") === "dark") document.documentElement.classList.add("dark");
+      } catch (_error) {}
+    </script>
     <link rel="stylesheet" href="{% static 'css/output.css' %}">
+    <script
+      src="https://cdn.jsdelivr.net/npm/htmx.org@2.0.11/dist/htmx.min.js"
+      integrity="sha384-2OatzQy1H+Zd/IIrjr1TcuDGqLXeHhbooAyJY1KdQMKnr4LZ22k31GBLdYKHmVjg"
+      crossorigin="anonymous"
+      defer
+    ></script>
   </head>
   <body class="flex min-h-full flex-col bg-slate-50 text-slate-800 antialiased">
-    <header class="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
-      <nav aria-label="Main navigation" class="mx-auto max-w-6xl px-4 sm:px-6">
-        <div class="flex h-16 items-center justify-between gap-4">
-          <a
-            href="{% url 'dashboard:home' %}"
-            class="flex items-center gap-2 text-lg font-bold tracking-tight text-slate-900"
-          >
-            <img src="{% static 'images/favicon.svg' %}" alt="" class="h-7 w-7 rounded-md">
-            <span>FinTrack</span>
-          </a>
-
-          {% if user.is_authenticated %}
-            <div class="hidden items-center gap-1.5 sm:flex">
-              <a
-                href="{% url 'dashboard:home' %}"
-                class="rounded-lg px-2.5 py-2 text-sm font-medium transition {% if request.resolver_match.namespace == 'dashboard' %}bg-indigo-50 text-indigo-700{% else %}text-slate-600 hover:bg-slate-100 hover:text-slate-900{% endif %}"
-              >Dashboard</a>
-              <a
-                href="{% url 'expenses:list' %}"
-                class="rounded-lg px-2.5 py-2 text-sm font-medium transition {% if request.resolver_match.namespace == 'expenses' and request.resolver_match.url_name != 'add' %}bg-indigo-50 text-indigo-700{% else %}text-slate-600 hover:bg-slate-100 hover:text-slate-900{% endif %}"
-              >Expenses</a>
-              <a
-                href="{% url 'income:list' %}"
-                class="rounded-lg px-2.5 py-2 text-sm font-medium transition {% if request.resolver_match.namespace == 'income' %}bg-indigo-50 text-indigo-700{% else %}text-slate-600 hover:bg-slate-100 hover:text-slate-900{% endif %}"
-              >Income</a>
-              <a
-                href="{% url 'budgets:list' %}"
-                class="rounded-lg px-2.5 py-2 text-sm font-medium transition {% if request.resolver_match.namespace == 'budgets' %}bg-indigo-50 text-indigo-700{% else %}text-slate-600 hover:bg-slate-100 hover:text-slate-900{% endif %}"
-              >Budgets</a>
-              <a
-                href="{% url 'categories:list' %}"
-                class="rounded-lg px-2.5 py-2 text-sm font-medium transition {% if request.resolver_match.namespace == 'categories' %}bg-indigo-50 text-indigo-700{% else %}text-slate-600 hover:bg-slate-100 hover:text-slate-900{% endif %}"
-              >Categories</a>
-              <a
-                href="{% url 'accounts:profile' %}"
-                class="rounded-lg px-2.5 py-2 text-sm font-medium transition {% if request.resolver_match.namespace == 'accounts' %}bg-indigo-50 text-indigo-700{% else %}text-slate-600 hover:bg-slate-100 hover:text-slate-900{% endif %}"
-              >Profile</a>
-              <a
-                href="{% url 'expenses:add' %}"
-                class="ml-1 rounded-lg bg-indigo-600 px-3 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-indigo-700"
-              >+ Expense</a>
-              <form method="post" action="{% url 'logout' %}" class="ml-1 inline">
-                {% csrf_token %}
-                <button
-                  type="submit"
-                  class="rounded-lg px-2.5 py-2 text-sm font-medium text-slate-600 transition hover:bg-red-50 hover:text-red-700"
-                >Log out</button>
-              </form>
-            </div>
-
-            <div class="flex items-center gap-2 sm:hidden">
-              <a
-                href="{% url 'expenses:add' %}"
-                class="rounded-lg bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white shadow-sm hover:bg-indigo-700"
-              >+ Add</a>
-              <button
-                type="button"
-                id="mobile-menu-btn"
-                aria-expanded="false"
-                aria-controls="mobile-menu"
-                aria-label="Toggle navigation menu"
-                class="inline-flex items-center justify-center rounded-lg border border-slate-200 p-2 text-slate-600 hover:bg-slate-100 hover:text-slate-900"
-              >
-                <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
-                </svg>
-              </button>
-            </div>
-          {% else %}
-            <div class="flex items-center gap-2">
-              <a
-                href="{% url 'login' %}"
-                class="rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900"
-              >Log in</a>
-              <a
-                href="{% url 'accounts:signup' %}"
-                class="rounded-lg bg-indigo-600 px-3.5 py-2 text-sm font-medium text-white shadow-sm hover:bg-indigo-700"
-              >Sign up</a>
-            </div>
-          {% endif %}
-        </div>
+    <header class="site-header">
+      <div class="site-header-inner">
+        <a href="{% url 'dashboard:home' %}" class="brand-mark" aria-label="FinTrack home">
+          <span class="brand-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" class="h-5 w-5" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <path d="M5 19V11M12 19V5M19 19v-8"/>
+            </svg>
+          </span>
+          <span>FinTrack</span>
+        </a>
 
         {% if user.is_authenticated %}
-          <div id="mobile-menu" class="hidden border-t border-slate-200 py-3 sm:hidden">
-            <div class="flex flex-col space-y-1">
-              <a
-                href="{% url 'dashboard:home' %}"
-                class="rounded-lg px-3 py-2 text-sm font-medium {% if request.resolver_match.namespace == 'dashboard' %}bg-indigo-50 text-indigo-700{% else %}text-slate-700 hover:bg-slate-100{% endif %}"
-              >Dashboard</a>
-              <a
-                href="{% url 'expenses:list' %}"
-                class="rounded-lg px-3 py-2 text-sm font-medium {% if request.resolver_match.namespace == 'expenses' %}bg-indigo-50 text-indigo-700{% else %}text-slate-700 hover:bg-slate-100{% endif %}"
-              >Expenses</a>
-              <a
-                href="{% url 'income:list' %}"
-                class="rounded-lg px-3 py-2 text-sm font-medium {% if request.resolver_match.namespace == 'income' %}bg-indigo-50 text-indigo-700{% else %}text-slate-700 hover:bg-slate-100{% endif %}"
-              >Income</a>
-              <a
-                href="{% url 'budgets:list' %}"
-                class="rounded-lg px-3 py-2 text-sm font-medium {% if request.resolver_match.namespace == 'budgets' %}bg-indigo-50 text-indigo-700{% else %}text-slate-700 hover:bg-slate-100{% endif %}"
-              >Budgets</a>
-              <a
-                href="{% url 'categories:list' %}"
-                class="rounded-lg px-3 py-2 text-sm font-medium {% if request.resolver_match.namespace == 'categories' %}bg-indigo-50 text-indigo-700{% else %}text-slate-700 hover:bg-slate-100{% endif %}"
-              >Categories</a>
-              <a
-                href="{% url 'accounts:profile' %}"
-                class="rounded-lg px-3 py-2 text-sm font-medium {% if request.resolver_match.namespace == 'accounts' %}bg-indigo-50 text-indigo-700{% else %}text-slate-700 hover:bg-slate-100{% endif %}"
-              >Profile</a>
-              <form method="post" action="{% url 'logout' %}" class="pt-1">
-                {% csrf_token %}
-                <button
-                  type="submit"
-                  class="w-full rounded-lg px-3 py-2 text-left text-sm font-medium text-red-600 hover:bg-red-50"
-                >Log out</button>
-              </form>
-            </div>
+          <nav class="desktop-nav" aria-label="Main navigation">
+            <a href="{% url 'dashboard:home' %}" class="nav-link" {% if request.resolver_match.namespace == 'dashboard' %}aria-current="page"{% endif %}>Dashboard</a>
+            <a href="{% url 'expenses:list' %}" class="nav-link" {% if request.resolver_match.namespace == 'expenses' and request.resolver_match.url_name != 'add' %}aria-current="page"{% endif %}>Expenses</a>
+            <a href="{% url 'income:list' %}" class="nav-link" {% if request.resolver_match.namespace == 'income' %}aria-current="page"{% endif %}>Income</a>
+            <a href="{% url 'budgets:list' %}" class="nav-link" {% if request.resolver_match.namespace == 'budgets' %}aria-current="page"{% endif %}>Budgets</a>
+            <a href="{% url 'categories:list' %}" class="nav-link" {% if request.resolver_match.namespace == 'categories' %}aria-current="page"{% endif %}>Categories</a>
+            <a href="{% url 'accounts:profile' %}" class="nav-link" {% if request.resolver_match.namespace == 'accounts' %}aria-current="page"{% endif %}>Profile</a>
+          </nav>
+
+          <div class="header-tools">
+            <button type="button" class="icon-button" data-theme-toggle aria-pressed="false" aria-label="Switch to dark mode" title="Change appearance">
+              <svg viewBox="0 0 24 24" fill="none" class="h-5 w-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/>
+              </svg>
+            </button>
+            <button type="button" class="icon-button more-toggle" data-more-toggle aria-expanded="false" aria-controls="more-menu" aria-label="More links" title="More">
+              <svg viewBox="0 0 24 24" fill="currentColor" class="h-5 w-5" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg>
+            </button>
+            <button type="button" class="btn-primary desktop-add" data-open-quick-add>
+              <span aria-hidden="true">+</span> Add transaction
+            </button>
+            <form method="post" action="{% url 'logout' %}" class="desktop-logout">
+              {% csrf_token %}<button type="submit" class="btn-quiet">Log out</button>
+            </form>
+          </div>
+
+          <div class="more-menu" id="more-menu" hidden>
+            <a href="{% url 'categories:list' %}">Categories</a>
+            <a href="{% url 'accounts:profile' %}">Profile &amp; preferences</a>
+            <button type="button" data-theme-toggle aria-pressed="false"><span data-theme-label>Dark appearance</span></button>
+            <form method="post" action="{% url 'logout' %}">
+              {% csrf_token %}<button type="submit">Log out</button>
+            </form>
+          </div>
+        {% else %}
+          <div class="header-tools">
+            <a href="{% url 'login' %}" class="btn-quiet">Log in</a>
+            <a href="{% url 'accounts:signup' %}" class="btn-primary">Create account</a>
           </div>
         {% endif %}
-      </nav>
+      </div>
     </header>
 
-    <main class="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
+    <div id="toast-region" class="toast-region" aria-live="polite" aria-relevant="additions text">
       {% if messages %}
-        <div aria-live="polite" class="mb-6 space-y-2">
-          {% for message in messages %}
-            <div
-              class="flex items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm font-medium {% if 'error' in message.tags %}border-red-200 bg-red-50 text-red-800{% elif 'warning' in message.tags %}border-amber-200 bg-amber-50 text-amber-800{% else %}border-emerald-200 bg-emerald-50 text-emerald-800{% endif %}"
-            >
-              <span>{{ message }}</span>
-              <button
-                type="button"
-                onclick="this.parentElement.remove()"
-                aria-label="Dismiss notification"
-                class="rounded p-0.5 opacity-70 hover:opacity-100"
-              >&times;</button>
-            </div>
-          {% endfor %}
-        </div>
+        {% for message in messages %}
+          <div class="toast {% if 'error' in message.tags %}toast--error{% elif 'warning' in message.tags %}toast--warning{% else %}toast--success{% endif %}" data-toast role="status">
+            <span>{{ message }}</span>
+            <button type="button" class="icon-button" data-toast-close aria-label="Dismiss notification">×</button>
+          </div>
+        {% endfor %}
       {% endif %}
+    </div>
 
+    <main class="page-main flex-1" id="main-content">
       {% block content %}{% endblock %}
     </main>
 
-    <footer class="border-t border-slate-200 bg-white">
-      <div class="mx-auto flex max-w-6xl flex-col items-center justify-between gap-2 px-4 py-4 text-xs text-slate-500 sm:flex-row sm:px-6">
-        <span>FinTrack &middot; Personal Expense Tracker</span>
-        <span>Your financial data stays private to your account.</span>
-      </div>
-    </footer>
+    {% if user.is_authenticated %}
+      <nav class="mobile-nav" aria-label="Mobile navigation">
+        <a href="{% url 'dashboard:home' %}" class="mobile-tab" {% if request.resolver_match.namespace == 'dashboard' %}aria-current="page"{% endif %}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V21H3z"/><path d="M9 21v-7h6v7"/></svg><span>Home</span>
+        </a>
+        <a href="{% url 'expenses:list' %}" class="mobile-tab" {% if request.resolver_match.namespace == 'expenses' %}aria-current="page"{% endif %}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16M4 10h16M4 15h10M4 20h10"/><path d="m17 16 3 3-3 3"/></svg><span>Expenses</span>
+        </a>
+        <button type="button" class="mobile-tab mobile-tab--add" data-open-quick-add aria-label="Add expense or income">
+          <span class="add-orb"><svg viewBox="0 0 24 24" fill="none" class="h-6 w-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span><span>Add</span>
+        </button>
+        <a href="{% url 'budgets:list' %}" class="mobile-tab" {% if request.resolver_match.namespace == 'budgets' %}aria-current="page"{% endif %}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V5m0 15h17"/><path d="m7 15 4-4 3 2 6-7"/></svg><span>Budgets</span>
+        </a>
+        <a href="{% url 'income:list' %}" class="mobile-tab" {% if request.resolver_match.namespace == 'income' %}aria-current="page"{% endif %}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16v13H4zM4 10h16M8 4v6m8-6v6"/><path d="M9 15h6"/></svg><span>Income</span>
+        </a>
+      </nav>
 
-    <script>
-      const menuBtn = document.getElementById("mobile-menu-btn");
-      const mobileMenu = document.getElementById("mobile-menu");
-      if (menuBtn && mobileMenu) {
-        menuBtn.addEventListener("click", () => {
-          const isOpen = !mobileMenu.classList.contains("hidden");
-          mobileMenu.classList.toggle("hidden", isOpen);
-          menuBtn.setAttribute("aria-expanded", String(!isOpen));
-        });
-      }
-    </script>
+      <dialog class="quick-add-dialog" id="quick-add-dialog" aria-labelledby="quick-add-title">
+        <div class="quick-add-content" id="quick-add-content">
+          <div class="flex items-start justify-between gap-4">
+            <div>
+              <span class="page-eyebrow">Quick entry</span>
+              <h2 id="quick-add-title" class="text-xl font-bold">Add a transaction</h2>
+              <p class="mt-1 text-sm text-slate-600">Choose what you want to record.</p>
+            </div>
+            <button type="button" class="icon-button" data-close-quick-add aria-label="Close quick add">×</button>
+          </div>
+          <div class="quick-add-actions mt-6">
+            <button
+              type="button"
+              class="btn-primary min-h-14"
+              hx-get="{% url 'expenses:add' %}?quick=1&amp;return_to={{ request.get_full_path|urlencode }}"
+              hx-target="#quick-add-content"
+              hx-swap="innerHTML"
+              hx-indicator="#quick-add-loading"
+            >Add expense</button>
+            <button
+              type="button"
+              class="btn-income min-h-14"
+              hx-get="{% url 'income:add' %}?quick=1&amp;return_to={{ request.get_full_path|urlencode }}"
+              hx-target="#quick-add-content"
+              hx-swap="innerHTML"
+              hx-indicator="#quick-add-loading"
+            >Add income</button>
+          </div>
+          <p id="quick-add-loading" class="htmx-indicator mt-4">Loading the entry form…</p>
+        </div>
+      </dialog>
+    {% endif %}
+
+    <script src="{% static 'js/app.js' %}" defer></script>
+    {% block scripts %}{% endblock %}
   </body>
 </html>

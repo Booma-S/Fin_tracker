@@ -76,7 +76,7 @@ class Budget(models.Model):
     @property
     def label(self) -> str:
         if self.category:
-            return f"{self.category.icon} {self.category.name}"
+            return self.category.name
         return "Overall Monthly Budget"
 
     def __str__(self):

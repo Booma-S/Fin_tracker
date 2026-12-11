@@ -37,7 +37,7 @@ def _build_category_insights(this_month_rows, last_month_rows):
         key = row["category_id"]
         current_map[key] = {
             "name": row["category__name"] or "Uncategorized",
-            "icon": row["category__icon"] or "💰",
+            "color": row.get("category__color") or "#94a3b8",
             "amount": row["total"] or Decimal("0.00"),
         }
 
@@ -46,7 +46,7 @@ def _build_category_insights(this_month_rows, last_month_rows):
         key = row["category_id"]
         previous_map[key] = {
             "name": row["category__name"] or "Uncategorized",
-            "icon": row["category__icon"] or "💰",
+            "color": row.get("category__color") or "#94a3b8",
             "amount": row["total"] or Decimal("0.00"),
         }
 
@@ -64,7 +64,7 @@ def _build_category_insights(this_month_rows, last_month_rows):
         insights.append(
             {
                 "name": meta["name"],
-                "icon": meta["icon"],
+                "color": meta["color"],
                 "current": curr_amt,
                 "previous": prev_amt,
                 "delta": delta,
@@ -154,12 +154,12 @@ class DashboardView(LoginRequiredMixin, TemplateView):
             change = round(float((month_total - last_total) / last_total * 100), 1)
 
         by_category = list(
-            month_qs.values("category_id", "category__name", "category__icon", "category__color")
+            month_qs.values("category_id", "category__name", "category__color")
             .annotate(total=Sum("amount"))
             .order_by("-total")
         )
         last_by_category = list(
-            last_month_qs.values("category_id", "category__name", "category__icon").annotate(
+            last_month_qs.values("category_id", "category__name", "category__color").annotate(
                 total=Sum("amount")
             )
         )
@@ -181,6 +181,10 @@ class DashboardView(LoginRequiredMixin, TemplateView):
             spent_by_category=spent_by_category,
         )
         budget_alerts = [item for item in budget_items if item.needs_alert]
+        dashboard_budget_items = [item for item in budget_items if item.budget.category_id is None]
+        dashboard_budget_alerts = [
+            item for item in budget_alerts if item.budget.category_id is None
+        ]
 
         # Month-over-month insights
         days_in_this_month = calendar.monthrange(today.year, today.month)[1]
@@ -219,7 +223,7 @@ class DashboardView(LoginRequiredMixin, TemplateView):
         if by_category:
             top_category = by_category[0]["category__name"] or "Uncategorized"
 
-        recent = list(expense_qs.select_related("category")[:8])
+        recent = list(expense_qs.select_related("category")[:4])
 
         ctx.update(
             month_total=month_total,
@@ -238,6 +242,8 @@ class DashboardView(LoginRequiredMixin, TemplateView):
             payment_breakdown=payment_breakdown,
             budget_items=budget_items,
             budget_alerts=budget_alerts,
+            dashboard_budget_items=dashboard_budget_items,
+            dashboard_budget_alerts=dashboard_budget_alerts,
             recent=recent,
             chart_data={
                 "category": {

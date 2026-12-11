@@ -10,10 +10,9 @@ HEX_COLOR_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
 class CategoryForm(forms.ModelForm):
     class Meta:
         model = Category
-        fields = ["name", "kind", "icon", "color"]
+        fields = ["name", "kind", "color"]
         widgets = {
             "name": forms.TextInput(attrs={"placeholder": "e.g. Subscriptions"}),
-            "icon": forms.TextInput(attrs={"placeholder": "💰"}),
             "color": forms.TextInput(attrs={"type": "color", "class": "h-10 cursor-pointer p-1"}),
         }
 
@@ -23,10 +22,6 @@ class CategoryForm(forms.ModelForm):
 
     def clean_name(self):
         return self.cleaned_data["name"].strip()
-
-    def clean_icon(self):
-        icon = self.cleaned_data["icon"].strip()
-        return icon or "💰"
 
     def clean_color(self):
         color = self.cleaned_data["color"].strip()

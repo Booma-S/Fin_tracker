@@ -112,4 +112,5 @@ class BudgetViewTests(TestCase):
 
         list_resp = self.client.get(reverse("budgets:list"))
         self.assertEqual(len(list_resp.context["alerts"]), 1)
+        self.assertEqual(list_resp.context["budget_items"][0].label, "Food & Dining")
         self.assertContains(list_resp, "Exceeded by")

@@ -1,0 +1,27 @@
+{% load fintrack %}
+<div class="flex items-start justify-between gap-4">
+  <div>
+    <span class="page-eyebrow">Quick entry</span>
+    <h2 id="quick-add-title" class="text-xl font-bold">Add {{ quick_add_kind }}</h2>
+    <p class="mt-1 text-sm text-slate-600">Amounts are recorded in {{ request.user.currency }}.</p>
+  </div>
+  <button type="button" class="icon-button" data-close-quick-add aria-label="Close quick add">×</button>
+</div>
+<form method="post" action="{{ request.path }}?quick=1&amp;return_to={{ return_to|urlencode }}" class="form-stack mt-5" hx-post="{{ request.path }}?quick=1&amp;return_to={{ return_to|urlencode }}" hx-target="#quick-add-content" hx-swap="innerHTML">
+  {% csrf_token %}
+  {% if form.non_field_errors %}{{ form.non_field_errors }}{% endif %}
+  <div class="amount-input">{{ form.amount.label_tag }}{{ form.amount }}{{ form.amount.errors }}</div>
+  <div class="grid gap-3 sm:grid-cols-2">
+    <div>{{ form.description.label_tag }}{{ form.description }}{{ form.description.errors }}</div>
+    <div>{{ form.date.label_tag }}{{ form.date }}{{ form.date.errors }}</div>
+  </div>
+  <div class="grid gap-3 sm:grid-cols-2">
+    <div>{{ form.category.label_tag }}{{ form.category }}{{ form.category.errors }}</div>
+    <div>{{ form.payment_method.label_tag }}{{ form.payment_method }}{{ form.payment_method.errors }}</div>
+  </div>
+  <div>{{ form.notes.label_tag }}{{ form.notes }}{{ form.notes.errors }}</div>
+  <div class="flex flex-wrap gap-2 pt-1">
+    <button type="submit" class="btn-primary flex-1">Save {{ quick_add_kind }}</button>
+    <button type="button" class="btn-secondary" data-close-quick-add>Cancel</button>
+  </div>
+</form>

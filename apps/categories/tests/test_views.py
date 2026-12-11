@@ -31,13 +31,11 @@ class CategoryViewTests(TestCase):
             {
                 "name": "Subscriptions",
                 "kind": Category.Kind.EXPENSE,
-                "icon": "📺",
                 "color": "#ec4899",
             },
         )
         self.assertRedirects(response, reverse("categories:list"))
         cat = Category.objects.get(user=self.user, name="Subscriptions")
-        self.assertEqual(cat.icon, "📺")
         self.assertEqual(cat.color, "#ec4899")
 
         # Update
@@ -46,7 +44,6 @@ class CategoryViewTests(TestCase):
             {
                 "name": "Streaming",
                 "kind": Category.Kind.EXPENSE,
-                "icon": "🎬",
                 "color": "#6366f1",
             },
         )
@@ -67,7 +64,6 @@ class CategoryViewTests(TestCase):
             {
                 "name": "food & dining",
                 "kind": Category.Kind.EXPENSE,
-                "icon": "🍔",
                 "color": "not-a-hex",
             },
         )
