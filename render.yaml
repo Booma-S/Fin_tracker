@@ -2,6 +2,7 @@ services:
   - type: web
     name: fintrack
     runtime: python
+    region: singapore
     plan: free
     healthCheckPath: /healthz/
     # Free Render services do not support pre-deploy commands, so migrations
