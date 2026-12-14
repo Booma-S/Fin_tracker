@@ -1,7 +1,4 @@
-import re
-
 from django.contrib.auth import get_user_model
-from django.core import mail
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
@@ -95,35 +92,3 @@ class AuthenticationFlowTests(TestCase):
 
         self.assertRedirects(response, reverse("login"))
         self.assertNotIn("_auth_user_id", self.client.session)
-
-    @override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
-    def test_password_reset_completes_and_new_password_works(self):
-        response = self.client.post(
-            reverse("password_reset"),
-            {"email": self.user.email},
-        )
-        self.assertRedirects(response, reverse("password_reset_done"))
-        self.assertEqual(len(mail.outbox), 1)
-
-        match = re.search(r"/accounts/reset/(\S+)", mail.outbox[0].body)
-        self.assertIsNotNone(match)
-        uidb64, token = match.group(1).rstrip("/").split("/")
-        confirm_url = reverse(
-            "password_reset_confirm",
-            kwargs={"uidb64": uidb64, "token": token},
-        )
-        password_data = {
-            "new_password1": "A-new-strong-password-231!",
-            "new_password2": "A-new-strong-password-231!",
-        }
-        response = self.client.post(confirm_url, password_data)
-        confirm_url_without_token = reverse(
-            "password_reset_confirm",
-            kwargs={"uidb64": uidb64, "token": "set-password"},
-        )
-        self.assertRedirects(response, confirm_url_without_token)
-
-        response = self.client.post(confirm_url_without_token, password_data)
-        self.assertRedirects(response, reverse("password_reset_complete"))
-        self.user.refresh_from_db()
-        self.assertTrue(self.user.check_password("A-new-strong-password-231!"))

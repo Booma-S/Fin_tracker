@@ -2,8 +2,6 @@ from .base import *
 
 DEBUG = True
 
-EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
-
 # Use plain static storage in dev (no manifest hashing = faster reloads)
 STORAGES["staticfiles"] = {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"}
 

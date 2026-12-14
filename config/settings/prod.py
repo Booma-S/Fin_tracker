@@ -27,13 +27,6 @@ AXES_IPWARE_META_PRECEDENCE_ORDER = ("HTTP_CF_CONNECTING_IP", "REMOTE_ADDR")
 CSRF_TRUSTED_ORIGINS = env.list("CSRF_TRUSTED_ORIGINS", default=[])
 
 # ---------------------------------------------------------------------------
-# Email (Resend API via django-anymail; works on Render Free without SMTP ports)
-# ---------------------------------------------------------------------------
-EMAIL_BACKEND = "anymail.backends.resend.EmailBackend"
-ANYMAIL = {"RESEND_API_KEY": env("RESEND_API_KEY", default="")}
-DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="FinTrack <no-reply@example.com>")
-
-# ---------------------------------------------------------------------------
 # Sentry (Phase 6)
 # ---------------------------------------------------------------------------
 SENTRY_DSN = env("SENTRY_DSN", default="")
