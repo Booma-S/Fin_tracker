@@ -1,76 +1,89 @@
 # FinTrack
 
-FinTrack is a personal finance tracker built with Django. It supports expense and income tracking, monthly budgets, categories, dashboard summaries, and CSV exports. Each account sees only its own financial records, except for built-in categories shared by all accounts.
+FinTrack is a personal finance tracker for recording expenses and income, setting monthly budgets, and understanding spending patterns. The live app is available at [fintrack-6k0m.onrender.com](https://fintrack-6k0m.onrender.com).
 
-## Architecture
+## Features
 
-- Django templates provide the web interface.
-- Django models, forms, querysets, and views enforce validation and per-user data isolation.
-- PostgreSQL is used by Docker Compose, CI, and production. SQLite can be used for local development.
-- Tailwind CSS is compiled locally into `static/css/output.css`.
-- The `/healthz/` endpoint checks database readiness for containers and hosting health probes.
+- Expense and income tracking with search, filters, and CSV export
+- Monthly overall and category budgets with spending alerts
+- Dashboard summaries, charts, and month-over-month insights
+- Custom and built-in categories
+- Account-scoped financial data
+- Responsive web interface with light and dark themes
 
-## Requirements
+## Getting Started
+
+### Prerequisites
 
 - Python 3.12
-- Node.js and npm (to build CSS)
-- Docker Desktop with Docker Compose (for PostgreSQL development)
+- Node.js and npm
+- Git
 
-## Local setup (PowerShell)
+Docker Desktop is optional for running the app with PostgreSQL locally.
 
-From the repository directory:
+### Installation
+
+In PowerShell, clone the repository and run:
 
 ```powershell
+git clone https://github.com/Booma-S/Fin_tracker.git
+cd Fin_tracker
 py -3.12 -m venv venv
 .\venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
 pip install -r requirements/dev.txt
 Copy-Item .env.example .env
-```
-
-Edit `.env` and replace `SECRET_KEY` with a local development key. Generate one with:
-
-```powershell
-python -c "import secrets; print(secrets.token_urlsafe(64))"
-```
-
-Install frontend dependencies and build the stylesheet:
-
-```powershell
 npm install
 npm run css:build
-```
-
-Apply migrations and run Django:
-
-```powershell
 python manage.py migrate
 python manage.py runserver
 ```
 
-Open `http://127.0.0.1:8000/`. Create an administrator when needed with `python manage.py createsuperuser`.
+Open [http://127.0.0.1:8000/](http://127.0.0.1:8000/). The sample `.env` configures SQLite for local development. Create an administrator with `python manage.py createsuperuser` if needed.
 
-## PostgreSQL development with Docker Compose
+## Usage
 
-Compose starts PostgreSQL 16 and the Django app. It applies migrations before serving the app, and the web container health check waits for a successful database query.
+Create an account in the app, sign in, then use **Add transaction** to record an expense or income. The dashboard summarizes the current month; the Expenses and Income pages provide filters and CSV export.
 
-```powershell
-docker compose up --build -d
-docker compose ps
-Invoke-WebRequest http://127.0.0.1:8000/healthz/
+To check the server is responding, open `/healthz/`. A healthy response is:
+
+```json
+{"status":"ok"}
 ```
 
-Create an administrator inside the web container if needed:
+## Configuration
 
-```powershell
-docker compose exec web python manage.py createsuperuser
-```
+Local settings are read from `.env`. The main variables are:
 
-View application logs with `docker compose logs -f web`. Stop the services with `docker compose down`. The named PostgreSQL volume remains in place, so stopping the services does not erase database records.
+| Variable | Purpose | Local default |
+|---|---|---|
+| `SECRET_KEY` | Django signing key | Placeholder in `.env.example`; replace for local use |
+| `DEBUG` | Enables development settings | `True` |
+| `ALLOWED_HOSTS` | Hosts Django accepts | `localhost,127.0.0.1` |
+| `DATABASE_URL` | Database connection | `sqlite:///db.sqlite3` |
+| `CSRF_TRUSTED_ORIGINS` | Trusted HTTPS origins in production | Not set locally |
+| `SENTRY_DSN` | Optional error reporting | Not set locally |
 
-## Tests and quality checks
+Production uses `config.settings.prod`. Set production secrets and host values in Render's environment settings, not in Git. `DATABASE_URL` should point to the TLS-enabled PostgreSQL database in Neon.
 
-Run these from an activated virtual environment before pushing:
+## Project Structure
+
+| Path | Contents |
+|---|---|
+| `apps/accounts/` | User accounts, login, and profile |
+| `apps/expenses/` | Expense records, forms, filters, and CSV export |
+| `apps/income/` | Income records, forms, filters, and CSV export |
+| `apps/budgets/` | Monthly budgets and spending progress |
+| `apps/categories/` | Built-in and custom categories |
+| `apps/dashboard/` | Dashboard views and summary calculations |
+| `config/` | Django settings, URL routing, and deployment configuration |
+| `templates/` | Django HTML templates |
+| `static/` | CSS, JavaScript, and image assets |
+| `requirements/` | Python dependency lists |
+
+## Testing
+
+From the activated virtual environment, run:
 
 ```powershell
 ruff check .
@@ -83,53 +96,30 @@ node --check static/js/app.js
 docker build -t fintrack:local .
 ```
 
-CI also runs Django's production security checks and starts the Compose stack against PostgreSQL to smoke-test `/healthz/` and `/`.
+GitHub Actions also checks production settings and runs a Docker Compose smoke test.
 
-### Production security check (PowerShell)
+## Deployment
 
-Use a temporary, non-production key and a local allowed host. Do not put a real production secret in a terminal transcript or commit it to the repository.
+The Render configuration is in `render.yaml`; the app uses Gunicorn and Neon PostgreSQL. Configure `DJANGO_SETTINGS_MODULE`, `SECRET_KEY`, `DATABASE_URL`, `ALLOWED_HOSTS`, and `CSRF_TRUSTED_ORIGINS` in Render. `SENTRY_DSN` is optional.
+
+After local checks pass, push the intended commit to `main`. GitHub Actions runs CI, and Render deploys updates from the connected repository. Review both CI and the Render deployment status after pushing.
+
+For local PostgreSQL and app containers:
 
 ```powershell
-$env:DJANGO_SETTINGS_MODULE = "config.settings.prod"
-$env:SECRET_KEY = "temporary-phase5-check-key-not-for-production-0123456789-abcdefghijklmnopqrstuvwxyz"
-$env:ALLOWED_HOSTS = "localhost,127.0.0.1"
-$env:DATABASE_URL = "sqlite:///db.sqlite3"
-python manage.py check --deploy
-Remove-Item Env:DJANGO_SETTINGS_MODULE, Env:SECRET_KEY, Env:ALLOWED_HOSTS, Env:DATABASE_URL
+docker compose up --build -d
+docker compose ps
+docker compose down
 ```
 
-This command should complete without deployment security warnings. Use the same check with a CI-only key and the PostgreSQL service in GitHub Actions.
+## Contributing
 
-## Deployment configuration
+Report bugs or suggest improvements through the repository's GitHub Issues. For a change, create a branch, make the update, run the checks above, and submit a pull request with a short description and relevant screenshots for UI changes.
 
-Production uses `config.settings.prod`, Gunicorn, PostgreSQL, HTTPS, secure session and CSRF cookies, HSTS, and a non-root container user. Provide environment variables through the hosting platform's secret manager:
+## License
 
-- `DJANGO_SETTINGS_MODULE=config.settings.prod`
-- `SECRET_KEY` (generate a unique random value for production)
-- `DATABASE_URL` (PostgreSQL connection string with TLS where supported)
-- `ALLOWED_HOSTS` (comma-separated service and custom domains)
-- `CSRF_TRUSTED_ORIGINS` (comma-separated HTTPS origins)
-- `SENTRY_DSN` when error reporting is configured
+This project is licensed under the [MIT License](LICENSE).
 
-The Render blueprint uses `/healthz/` for its health probe, pins Python 3.12.10, and expects an external PostgreSQL URL rather than provisioning a Render database. It binds Gunicorn to Render's assigned `$PORT`. Blueprint values marked `sync: false` must be entered in the Render dashboard; never commit their values.
+## Contact / Acknowledgements
 
-### Phase 6 preview deployment
-
-1. Create a separate PostgreSQL project with Neon or Supabase. Use its TLS-enabled connection string for `DATABASE_URL`; never use a local SQLite file in production.
-2. Create a Render Blueprint from this repository and review the resource changes before applying them. The free web service is for a preview with fake data: it can sleep after inactivity and cold-start for the next request. Do not use a 10-minute keep-alive monitor to prevent sleeping.
-3. Enter the exact Render hostname in `ALLOWED_HOSTS` and its HTTPS origin in `CSRF_TRUSTED_ORIGINS`.
-4. Create a Sentry project and set `SENTRY_DSN`. Verify reporting with a controlled test event; do not add a public route that deliberately throws an error.
-5. Confirm the deploy is healthy at `/healthz/`, open the HTTPS site, test sign-up and login with a test account, and verify two test users cannot see each other's records.
-6. Choose and test a database backup and restore procedure before storing real financial data. Free database plans may lack automatic backups or pause on inactivity; do not treat the provider's internal durability as a backup.
-
-For this free Render preview, migrations run as part of the build because Render only offers a separate pre-deploy command on paid services. If moving to a paid Render service, move migrations to `preDeployCommand` before relying on repeated production deploys.
-
-Do not deploy with the sample `.env` values. Keep `.env`, database files, and production secrets out of Git.
-
-## Security notes
-
-- `/healthz/` is unauthenticated by design and returns `200` only when the database responds to `SELECT 1`; otherwise it returns `503`.
-- Login failures are rate-limited by django-axes.
-- The production Axes client-IP resolver prefers Cloudflare's `CF-Connecting-IP` header on Render. Before enabling a different host or proxy chain, verify which client-IP headers it overwrites; do not trust an unsanitized `X-Forwarded-For` value.
-- CSV text fields are escaped against spreadsheet formula injection.
-- The sample environment file is for local development only.
+Maintainer: Booma. Use the repository's GitHub Issues for project support. FinTrack is built with Django, Tailwind CSS, Chart.js, PostgreSQL, and Render.
