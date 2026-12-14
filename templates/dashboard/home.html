@@ -33,7 +33,10 @@
       <span class="metric-label">Net balance this month</span>
       <p class="metric-value">{{ net_balance|money:request.user.currency }}</p>
       <p class="metric-note">Income less spending{% if savings_rate is not None %} · {{ savings_rate }}% saved{% endif %}</p>
-      <div class="hero-mark" aria-hidden="true">↗</div>
+      <svg class="hero-mark" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+        <path d="M7 36 19 24l8 8L41 15" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M29 15h12v12" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
     </article>
     {% include "components/stat_card.html" with label="Income this month" value=month_income|money:request.user.currency note="Income recorded so far" value_class="text-emerald-700" %}
     <article class="metric-card">

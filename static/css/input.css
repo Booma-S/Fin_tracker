@@ -715,13 +715,12 @@ html.dark {
 
   .hero-mark {
     position: absolute;
-    right: 1.25rem;
-    bottom: 0.4rem;
+    right: 1.5rem;
+    bottom: 1rem;
+    width: 5.5rem;
+    height: 5.5rem;
     color: rgb(255 255 255 / 10%);
-    font-family: "Plus Jakarta Sans", sans-serif;
-    font-size: 7rem;
-    font-weight: 700;
-    line-height: 1;
+    pointer-events: none;
   }
 
   .metric-value--text { white-space: normal; }
@@ -925,7 +924,18 @@ html.dark {
 
 @media (max-width: 639px) {
   body:has(.mobile-nav) {
-    padding-bottom: calc(5.8rem + env(safe-area-inset-bottom));
+    padding-bottom: calc(6rem + env(safe-area-inset-bottom));
+  }
+
+  /* iOS Safari zooms the page when a focused form control uses text under 16px. */
+  input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="submit"]),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+
+  .amount-input input {
+    font-size: 1.5rem !important;
   }
 
   .page-main {
@@ -948,6 +958,7 @@ html.dark {
   .metric-label { font-size: 0.62rem; }
   .metric-value { font-size: 1.15rem; }
   .metric-card--hero .metric-value { font-size: 2rem; }
+  .hero-mark { right: 0.85rem; bottom: 0.8rem; width: 3.75rem; height: 3.75rem; }
 
   .dashboard-panel { padding: 0.9rem; }
   .budget-grid { grid-template-columns: 1fr; }
@@ -1026,7 +1037,7 @@ html.dark {
 
   .mobile-tab--add {
     align-self: start;
-    color: white;
+    color: var(--muted);
   }
 
   .mobile-tab--add .add-orb {
@@ -1064,10 +1075,15 @@ html.dark {
 
   .filter-grid .filter-search { grid-column: 1 / -1; }
 
+  /* Native iPhone date controls have a wider intrinsic size; give each its own row. */
+  .filter-grid > div:nth-child(n + 4) { grid-column: 1 / -1; }
+
   .filter-grid > div { min-width: 0; }
 
   .filter-grid input,
   .filter-grid select { min-width: 0; }
+
+  .filter-grid input[type="date"] { width: 100%; max-width: 100%; }
 
   .quick-add-dialog {
     width: 100%;
